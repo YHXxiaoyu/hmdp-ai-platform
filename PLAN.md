@@ -1,6 +1,7 @@
 # hm-dianping AI 化改造 · 总纲
 
-> 状态：前期设计完成，待开工
+> 状态：Phase 0 进行中（基线已推送 GitHub）
+> 仓库：https://github.com/YHXxiaoyu/hmdp-ai-platform
 > 约定：设计与文档由 Claude 维护；**代码由 Claude 写、用户粘贴验证**；每阶段结束统一验收，不逐行写测试。
 > 关联文档：[架构与链路](docs/architecture.md) · [升级清单](docs/upgrade-manifest.md) · [数据设计](docs/data-design.md) · [环境核查](docs/env-check.md)
 
@@ -64,9 +65,10 @@
 ### Phase 0 · 升级与清底（第 1 周）
 
 **0.1 环境与仓库**
-- [ ] `git init`（当前不是 git 仓库，改造前必须先纳入版本管理）
+- [x] `git init` + 基线提交 + 推送 GitHub（`hmdp-ai-platform`）
 - [ ] IDEA 项目 SDK 设为 JDK 21；Maven Runner JRE 设为 21
-- [ ] `uv python install 3.14`（本机默认 Python 是 3.10，uv 可管理 3.14）
+- [x] `uv python install 3.14`（已装 3.14.8）
+- [x] VM `hm-mysql` 建库 `hmdp` 并导入 11 张表
 
 **0.2 技术栈升级**（详见 [upgrade-manifest.md](docs/upgrade-manifest.md)）
 - [ ] `pom.xml` → Boot 3.5.16 + Java 21，依赖替换
