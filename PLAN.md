@@ -71,11 +71,11 @@
 - [x] VM `hm-mysql` 建库 `hmdp` 并导入 11 张表
 
 **0.2 技术栈升级**（详见 [upgrade-manifest.md](docs/upgrade-manifest.md)）
-- [ ] `pom.xml` → Boot 3.5.16 + Java 21，依赖替换
-- [ ] 全局 `javax.*` → `jakarta.*`
-- [ ] 删除 `com.sun.xml.internal.*`
-- [ ] `application.yaml` 配置项迁移
-- [ ] 编译通过，原功能全部跑通
+- [x] `pom.xml` → Boot 3.5.16 + Java 21，依赖替换
+- [x] 全局 `javax.*` → `jakarta.*`（29 处）
+- [x] 删除 `com.sun.xml.internal.*` 与 `Base64Utils` 等失效 import
+- [x] `application.yaml` 配置项迁移
+- [x] 编译通过，启动成功：`/actuator/health` UP，`/shop/1`、`/shop-type/list` 正常
 
 **0.3 修已知 Bug**
 - [ ] `VoucherOrderServiceImpl` proxy 跨线程竞态
@@ -85,9 +85,9 @@
 - [ ] 补 `logout`
 
 **0.4 配置外置**
-- [ ] `.env` + `.env.example`，敏感项无默认值
-- [ ] profiles：`local` / `prod`
-- [ ] 日志加入 `traceId`
+- [x] `.env` + `.env.example`，敏感项无默认值
+- [x] profiles：`local` / `prod`
+- [x] 日志加入 `traceId`
 - [ ] 硬编码上传路径外置
 
 **验收**：项目能编译、能启动；登录/店铺/秒杀原链路全通；仓库无明文密码。

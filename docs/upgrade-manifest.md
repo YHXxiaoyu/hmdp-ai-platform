@@ -254,3 +254,15 @@ sed -E 's/int\([0-9]+\)/int/g; s/bigint\([0-9]+\)/bigint/g' hmdp.sql > hmdp_mysq
 - [ ] `/doc.html` 可打开
 - [ ] 日志出现 `traceId` 占位
 - [ ] 仓库内无明文密码
+
+---
+
+## 8. 升级中实际修复的编译问题
+
+| 报错 | 位置 | 修复 |
+|---|---|---|
+| `Base64Utils` 找不到 | `LoginInterceptor` | Spring 6 已删除该类，且未使用，删除 import |
+| `Long` 不能转 `Integer` | `FollowServiceImpl:73` | `Integer count` → `Long count` |
+| `Long` 不能转 `int` | `VoucherOrderServiceImpl:273` | `int count` → `long count` |
+
+> 原因：MyBatis-Plus 3.5.x 的 `count()` 返回值由 `int` 改为 `Long`。

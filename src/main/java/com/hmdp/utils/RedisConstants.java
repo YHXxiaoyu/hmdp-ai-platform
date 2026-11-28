@@ -1,6 +1,5 @@
 package com.hmdp.utils;
 
-import org.springframework.data.redis.core.index.PathBasedRedisIndexDefinition;
 
 public class RedisConstants {
     public static final String LOGIN_CODE_KEY = "login:code:";
