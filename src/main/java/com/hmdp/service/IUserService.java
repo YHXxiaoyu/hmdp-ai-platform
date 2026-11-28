@@ -29,6 +29,11 @@ public interface IUserService extends IService<User> {
     Result login(LoginFormDTO loginForm, HttpSession session);
 
     /**
+     * 登出：删除 Redis 中的登录令牌
+     */
+    Result logout(String token);
+
+    /**
      * 签到功能
      * @return 无
      */

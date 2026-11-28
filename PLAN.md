@@ -78,17 +78,17 @@
 - [x] 编译通过，启动成功：`/actuator/health` UP，`/shop/1`、`/shop-type/list` 正常
 
 **0.3 修已知 Bug**
-- [ ] `VoucherOrderServiceImpl` proxy 跨线程竞态
-- [ ] `CacheClient.queryWithLogicalExpire` 用错 set 方法、同步重建
-- [ ] `queryWithPassThrough` 空值 key 写死
-- [ ] 热门/关注流 N+1 批量查询
-- [ ] 补 `logout`
+- [x] `VoucherOrderServiceImpl` proxy 跨线程竞态
+- [x] `CacheClient.queryWithLogicalExpire` 用错 set 方法、同步重建
+- [x] `queryWithPassThrough` 空值 key 写死
+- [x] 热门/关注流 N+1 批量查询
+- [x] 补 `logout`
 
 **0.4 配置外置**
 - [x] `.env` + `.env.example`，敏感项无默认值
 - [x] profiles：`local` / `prod`
 - [x] 日志加入 `traceId`
-- [ ] 硬编码上传路径外置
+- [x] 硬编码上传路径外置
 
 **验收**：项目能编译、能启动；登录/店铺/秒杀原链路全通；仓库无明文密码。
 

@@ -55,13 +55,12 @@ public class UserController {
     }
 
     /**
-     * 登出功能
-     * @return 无
+     * 登出功能：删除 Redis 中的 token
+     * @param token 请求头 Authorization 中的令牌
      */
     @PostMapping("/logout")
-    public Result logout(){
-        // TODO 实现登出功能
-        return Result.fail("功能未完成");
+    public Result logout(@RequestHeader(value = "Authorization", required = false) String token) {
+        return userService.logout(token);
     }
 
     @GetMapping("/me")
