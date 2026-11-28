@@ -1,0 +1,189 @@
+# hm-dianping AI 化改造 · 总纲
+
+> 状态：前期设计完成，待开工
+> 约定：设计与文档由 Claude 维护；**代码由 Claude 写、用户粘贴验证**；每阶段结束统一验收，不逐行写测试。
+> 关联文档：[架构与链路](docs/architecture.md) · [升级清单](docs/upgrade-manifest.md) · [数据设计](docs/data-design.md) · [环境核查](docs/env-check.md)
+
+---
+
+## 1. 定位
+
+把「黑马点评」二次开发为 **AI 智能经营中台**：
+
+- **Java 侧**：业务事务、网关、MQ 生产与订单消费
+- **Python 侧**：AI 技能编排、Agent、RAG、MCP
+- **对外只暴露 Java**；Python 不直连业务库
+
+---
+
+## 2. 目标与不做
+
+### 目标
+
+1. 原版业务跑通，并修掉已知缺陷
+2. 升级到与「安心保」一致的 Java 21 + Spring Boot 3.5.16
+3. 双栈：Java 管业务，Python 管 AI
+4. 四条可演示链路：AI 写探店笔记、智能客服、MCP 工具调用、秒杀异步下单
+5. 有量化：吞吐、延迟、缓存命中率、AI 成功率
+
+### 不做（防止跑偏）
+
+- ❌ 微服务 / Spring Cloud（先模块化）
+- ❌ Kafka（RabbitMQ 够用且已会）
+- ❌ Celery（aio-pika 直连更可控）
+- ❌ pgvector（已有 Milvus）
+- ❌ Python 直连 MySQL
+- ❌ 一开始就上 Spring Security（沿用现有拦截器，后续可选）
+
+---
+
+## 3. 技术栈定稿（对齐安心保）
+
+| 层 | 选型 |
+|---|---|
+| JDK | **21** |
+| Spring Boot | **3.5.16** |
+| MyBatis-Plus | 3.5.9（`spring-boot3-starter` + `jsqlparser`） |
+| 接口文档 | knife4j-openapi3-ui 4.5.0 + springdoc 2.8.17 |
+| 缓存 | Redis + Caffeine（两级） |
+| 业务库 | MySQL 8 |
+| MQ | **RabbitMQ**（Spring AMQP + aio-pika） |
+| AI 服务 | Python **3.14** + FastAPI + Pydantic v2 + uv |
+| Agent | LangGraph + `langgraph-checkpoint-postgres` |
+| 向量 | **Milvus v3.0.0**（独立 database `hmdp`） |
+| AI 关系存储 | PostgreSQL 16（独立库 `hmdp_ai`） |
+| Embedding | DashScope `text-embedding-v3`（1024 维） |
+| LLM | DeepSeek / DashScope 可切换 |
+| 内部调用 | `X-Internal-Token` + WebClient |
+| 部署 | Docker 多阶段 + docker-compose |
+
+---
+
+## 4. 阶段计划
+
+### Phase 0 · 升级与清底（第 1 周）
+
+**0.1 环境与仓库**
+- [ ] `git init`（当前不是 git 仓库，改造前必须先纳入版本管理）
+- [ ] IDEA 项目 SDK 设为 JDK 21；Maven Runner JRE 设为 21
+- [ ] `uv python install 3.14`（本机默认 Python 是 3.10，uv 可管理 3.14）
+
+**0.2 技术栈升级**（详见 [upgrade-manifest.md](docs/upgrade-manifest.md)）
+- [ ] `pom.xml` → Boot 3.5.16 + Java 21，依赖替换
+- [ ] 全局 `javax.*` → `jakarta.*`
+- [ ] 删除 `com.sun.xml.internal.*`
+- [ ] `application.yaml` 配置项迁移
+- [ ] 编译通过，原功能全部跑通
+
+**0.3 修已知 Bug**
+- [ ] `VoucherOrderServiceImpl` proxy 跨线程竞态
+- [ ] `CacheClient.queryWithLogicalExpire` 用错 set 方法、同步重建
+- [ ] `queryWithPassThrough` 空值 key 写死
+- [ ] 热门/关注流 N+1 批量查询
+- [ ] 补 `logout`
+
+**0.4 配置外置**
+- [ ] `.env` + `.env.example`，敏感项无默认值
+- [ ] profiles：`local` / `prod`
+- [ ] 日志加入 `traceId`
+- [ ] 硬编码上传路径外置
+
+**验收**：项目能编译、能启动；登录/店铺/秒杀原链路全通；仓库无明文密码。
+
+---
+
+### Phase 1 · 双栈地基（第 2 周）
+
+- [ ] VM 新增 RabbitMQ 容器（vhost `/hmdp`，放行 5672）
+- [ ] PG 建 `hmdp_ai` 库 + 角色 + 表
+- [ ] Milvus 建 database `hmdp` + collection `hmdp_doc`
+- [ ] Java：`/internal/v1/**` + `InternalTokenFilter`
+- [ ] Java：Spring AMQP（confirm / 手动 ack / DLX）
+- [ ] Python：FastAPI 骨架、`/health`、`aio-pika` 消费者、`MilvusClient` 封装
+- [ ] `.env.example` 双端对齐
+
+**验收**：Java 调 Python `/health`；Python 调 Java `/internal/v1/shop/1`；MQ 收发一条消息；Milvus 增删查一条向量。
+
+---
+
+### Phase 2 · AI 技能中心（第 3 周）
+
+- [ ] `ai_skill` 表 + `SkillRegistry` + 模型客户端
+- [ ] 技能 `blog_summary`（同步）+ `blog_generate`（异步）
+- [ ] 输出 JSON Schema 校验 + 失败降级模板
+- [ ] `ai_call_log` 记录 token / 延迟 / 状态
+
+**验收**：输入一条笔记生成摘要与探店文案；日志有 token 与耗时；非法输出能降级。
+
+---
+
+### Phase 3 · RAG + 智能客服 + MCP（第 4 周）
+
+- [ ] 店铺/笔记 → 切分 → embedding → Milvus 入库
+- [ ] LangGraph 会话（PG checkpointer）+ 工具调用
+- [ ] FastMCP 封装 4 个业务工具
+- [ ] Java SSE 透传 `/internal/v1/agent/chat`
+
+**验收**：Claude Desktop 里问「这家店有什么券」能自行调工具；客服 3 轮上下文不丢。
+
+---
+
+### Phase 4 · 秒杀迁 RabbitMQ（第 5 周）
+
+- [ ] Redis Stream → RabbitMQ（保留 Lua 预扣）
+- [ ] 订单状态机（待支付/已支付/已取消）
+- [ ] 延迟队列超时回补 + 对账 Job
+- [ ] `messageId` + DB 唯一索引幂等
+
+**验收**：并发压测零超卖；模拟未支付回补库存；kill 消费者消息不丢。
+
+---
+
+### Phase 5 · 缓存 + 商家侧 + 工程化（第 6 周）
+
+- [ ] 两级缓存（Caffeine + Redis）+ 布隆 + 随机 TTL
+- [ ] 商家侧（店铺/券/评价回复）+ 预约模块
+- [ ] Knife4j、Actuator、统一异常/校验
+- [ ] docker-compose 编排 + CI + 压测报告 + README 架构图
+
+**验收**：一键起环境；README 含 QPS / P99 / 命中率。
+
+---
+
+## 5. 风险与对策
+
+| 风险 | 对策 |
+|---|---|
+| 本机默认 JDK 8 / Python 3.10 | IDEA 指 JDK 21；uv 安装 3.14 |
+| VM 仅 2C/3.7G | 只加 RabbitMQ；Java/Python 跑 Windows |
+| VM 端口未确认 | 见 [env-check.md](docs/env-check.md)，开工前确认 |
+| `javax` 漏改 | 编译报错兜底，按清单逐文件替换 |
+| Knife4j 版本冲突 | 只引 UI，不引 starter |
+| MyBatis-Plus 分页失效 | 必须加 `mybatis-plus-jsqlparser` |
+| AI 输出不稳定 | Schema 校验 + 重试 + 模板降级 |
+| token 成本失控 | 按用户限流 + 预算熔断 |
+| 双写不一致 | Python 只读业务，走内部 API |
+
+---
+
+## 6. 简历映射
+
+```
+技术栈：Java · Spring Boot · MyBatis-Plus · MySQL · Redis · Lua · RabbitMQ
+        Python · FastAPI · aio-pika · LangGraph · MCP · PostgreSQL · Milvus
+
+- 双栈异构：Java 负责业务事务与网关，Python 负责 AI 技能编排；
+  RabbitMQ 异步解耦长任务，内部 Token 控制服务间调用
+- 秒杀：Redis 预扣 + Lua 原子校验 + MQ 异步落库 + 延迟队列超时回补，
+  messageId 唯一索引保证幂等
+- 缓存：Caffeine + Redis 两级缓存、布隆过滤器、随机 TTL
+- AI 技能中心：Prompt / 输出 Schema 存库可热更新
+- RAG：Milvus（HNSW + COSINE）向量检索，PG 存会话与日志
+- MCP：FastMCP 封装店铺/券/订单工具，Claude Desktop 演示
+```
+
+---
+
+## 7. 下一步
+
+Phase 0.1 的三件事（git init / IDEA SDK / uv python）需要你在本机确认；确认后我开始产出 `pom.xml`、`application.yml` 与 import 替换清单，你粘贴编译，按报错迭代。
