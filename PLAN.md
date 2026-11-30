@@ -1,6 +1,6 @@
 # hm-dianping AI 化改造 · 总纲
 
-> 状态：Phase 0 进行中（基线已推送 GitHub）
+> 状态：Phase 0 完成 · Phase 1 完成（2026-11-30）
 > 仓库：https://github.com/YHXxiaoyu/hmdp-ai-platform
 > 约定：设计与文档由 Claude 维护；**代码由 Claude 写、用户粘贴验证**；每阶段结束统一验收，不逐行写测试。
 > 关联文档：[架构与链路](docs/architecture.md) · [升级清单](docs/upgrade-manifest.md) · [数据设计](docs/data-design.md) · [环境核查](docs/env-check.md)
@@ -96,13 +96,14 @@
 
 ### Phase 1 · 双栈地基（第 2 周）
 
-- [ ] VM 新增 RabbitMQ 容器（vhost `/hmdp`，放行 5672）
-- [ ] PG 建 `hmdp_ai` 库 + 角色 + 表
-- [ ] Milvus 建 database `hmdp` + collection `hmdp_doc`
-- [ ] Java：`/internal/v1/**` + `InternalTokenFilter`
-- [ ] Java：Spring AMQP（confirm / 手动 ack / DLX）
-- [ ] Python：FastAPI 骨架、`/health`、`aio-pika` 消费者、`MilvusClient` 封装
-- [ ] `.env.example` 双端对齐
+- [x] VM 新增 RabbitMQ 容器（vhost `/hmdp`，放行 5672）
+- [x] PG 建 `hmdp_ai` 库 + 角色 + 表
+- [x] Milvus 建 database `hmdp` + collection `hmdp_doc`
+- [x] Java：`/internal/v1/**` + `InternalTokenInterceptor`
+- [x] Java：Spring AMQP（confirm / 手动 ack / DLX）
+- [x] Python：FastAPI 骨架、`/health`、`aio-pika` 消费者、`MilvusClient` 封装
+- [x] `.env.example` 双端对齐
+- [x] 工程结构：根目录三层合一（Git / Maven / IDEA）；包结构对齐 hmall（`common` / `domain` / `interceptor`）
 
 **验收**：Java 调 Python `/health`；Python 调 Java `/internal/v1/shop/1`；MQ 收发一条消息；Milvus 增删查一条向量。
 
@@ -188,4 +189,12 @@
 
 ## 7. 下一步
 
-Phase 0.1 的三件事（git init / IDEA SDK / uv python）需要你在本机确认；确认后我开始产出 `pom.xml`、`application.yml` 与 import 替换清单，你粘贴编译，按报错迭代。
+Phase 1 已验收（2026-11-30）：Java ⇄ Python 双向调用、MQ 往返、Milvus 增删查全部通过。
+
+进入 **Phase 2 · AI 技能中心**：
+
+- MySQL 建 `ai_task` 表（任务状态机）
+- `ai_skill` 配置读取 + 模型客户端（DeepSeek / DashScope 可切换）
+- 技能 `blog_summary`（同步）+ `blog_generate`（异步，走 MQ）
+- 输出 Schema 校验 + 失败降级模板
+- `ai_call_log` 记录 token / 延迟 / 状态，message_id 幂等
