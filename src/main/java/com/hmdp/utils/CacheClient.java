@@ -20,7 +20,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
-import static com.hmdp.utils.RedisConstants.CACHE_NULL_TTL;
+import static com.hmdp.common.constant.RedisConstants.CACHE_NULL_TTL;
 
 /**
  * 缓存工具类，封装三种常见缓存问题的处理方式：

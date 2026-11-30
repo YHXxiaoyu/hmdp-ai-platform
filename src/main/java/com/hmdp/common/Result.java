@@ -1,6 +1,6 @@
-package com.hmdp.dto;
+package com.hmdp.common;
 
-import com.hmdp.entity.ShopType;
+import com.hmdp.domain.po.ShopType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

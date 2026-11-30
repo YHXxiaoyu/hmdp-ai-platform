@@ -1,6 +1,6 @@
 package com.hmdp;
 
-import com.hmdp.entity.Shop;
+import com.hmdp.domain.po.Shop;
 import com.hmdp.service.IShopService;
 import com.hmdp.service.impl.ShopServiceImpl;
 import com.hmdp.utils.RedisIdWorker;

@@ -2,8 +2,8 @@ package com.hmdp.service.impl;
 
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
-import com.hmdp.dto.Result;
-import com.hmdp.entity.ShopType;
+import com.hmdp.common.Result;
+import com.hmdp.domain.po.ShopType;
 import com.hmdp.mapper.ShopTypeMapper;
 import com.hmdp.service.IShopTypeService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -15,7 +15,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import static com.hmdp.utils.RedisConstants.SHOP_TYPE;
+import static com.hmdp.common.constant.RedisConstants.SHOP_TYPE;
 
 /**
  * <p>

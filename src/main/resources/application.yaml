@@ -26,7 +26,7 @@ spring:
     host: ${RABBITMQ_HOST:192.168.100.128}
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:hmdp}
-    password: ${RABBITMQ_PASSWORD:hmdp2026pass}
+    password: ${RABBITMQ_PASSWORD}
     virtual-host: "${RABBITMQ_VHOST:/hmdp}"
     publisher-confirm-type: correlated
     publisher-returns: true
@@ -40,7 +40,7 @@ spring:
     default-property-inclusion: non_null
 
 mybatis-plus:
-  type-aliases-package: com.hmdp.entity
+  type-aliases-package: com.hmdp.domain.po
   configuration:
     map-underscore-to-camel-case: true
   global-config:
@@ -62,7 +62,7 @@ management:
         include: health,info,metrics
   health:
     rabbit:
-      enabled: false   # Phase 1 部署 RabbitMQ 后改为 true
+      enabled: true   # Phase 1 部署 RabbitMQ 后改为 true
 
 springdoc:
   api-docs:

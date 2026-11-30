@@ -1,6 +1,6 @@
 package com.hmdp.mapper;
 
-import com.hmdp.entity.User;
+import com.hmdp.domain.po.User;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
 /**

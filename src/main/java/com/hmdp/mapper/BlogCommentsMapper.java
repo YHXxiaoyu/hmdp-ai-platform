@@ -1,6 +1,6 @@
 package com.hmdp.mapper;
 
-import com.hmdp.entity.BlogComments;
+import com.hmdp.domain.po.BlogComments;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
 /**
