@@ -32,6 +32,16 @@ build/
 ### VS Code ###
 .vscode/
 
+### Qoder / 其它 AI 工具 ###
+.qoder/
+
+### Python ###
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
 # local env
 .env
 *.log
