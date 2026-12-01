@@ -33,5 +33,18 @@ class Settings(BaseSettings):
     milvus_database: str = "hmdp"
     milvus_collection: str = "hmdp_doc"
 
+    # PostgreSQL（AI 库）
+    postgres_host: str = "127.0.0.1"
+    postgres_port: int = 5432
+    postgres_user: str = "hmdp_ai"
+    postgres_password: str = "change-me"
+    postgres_database: str = "hmdp_ai"
+
+    # 大模型（OpenAI 兼容接口：DashScope / DeepSeek 都走这个协议）
+    model_api_key: str = ""
+    model_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    model_name: str = "qwen-plus"
+    model_timeout: float = 60.0
+
 
 settings = Settings()

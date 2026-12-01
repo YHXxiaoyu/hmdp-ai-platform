@@ -66,8 +66,11 @@ class Broker:
         await skill_queue.bind(skill_exchange, routing_key=tp.AI_SKILL_ROUTING)
         await skill_queue.consume(self._on_skill_message)
 
-        logger.info("RabbitMQ 消费者已启动, queue=%s, vhost=%s",
-                    tp.AI_SKILL_QUEUE, settings.rabbitmq_vhost)
+        logger.info(
+            "RabbitMQ 消费者已启动, queue=%s, vhost=%s",
+            tp.AI_SKILL_QUEUE,
+            settings.rabbitmq_vhost,
+        )
 
     async def stop(self) -> None:
         if self._connection is not None and not self._connection.is_closed:
@@ -88,15 +91,21 @@ class Broker:
             await message.reject(requeue=False)
             return
 
-        logger.info("收到任务, messageId=%s, skillCode=%s", msg.message_id, msg.skill_code)
+        logger.info(
+            "收到任务, messageId=%s, taskId=%s, skillCode=%s",
+            msg.message_id,
+            msg.task_id,
+            msg.skill_code,
+        )
 
-        # 2. 业务处理
+        # 2. 业务处理（技能内部已有重试与降级，这里只兜意外）
         try:
-            result = self._handle(msg, started)
+            result = await self._handle(msg, started)
         except Exception as exc:
             logger.exception("处理任务失败, messageId=%s", msg.message_id)
             result = AiResult(
                 messageId=msg.message_id,
+                taskId=msg.task_id,
                 skillCode=msg.skill_code,
                 status="failed",
                 error=str(exc),
@@ -111,24 +120,45 @@ class Broker:
             logger.exception("结果回传失败，转死信队列, messageId=%s", msg.message_id)
             await message.reject(requeue=False)
 
-    def _handle(self, msg: AiSkillMessage, started: float) -> AiResult:
-        """Phase 1 只支持探针：原样回显，用来证明整条链路是通的。"""
+    async def _handle(self, msg: AiSkillMessage, started: float) -> AiResult:
+        """probe 原样回显；其它技能走和 HTTP 入口同一个执行器。"""
+
         if msg.skill_code == tp.SKILL_PROBE:
             content = str(msg.params.get("content", ""))
             return AiResult(
                 messageId=msg.message_id,
                 skillCode=msg.skill_code,
                 status="success",
-                content=f"echo: {content}",
+                text=f"echo: {content}",
+                latencyMs=self._elapsed_ms(started),
+            )
+
+        # 延迟导入，避免 broker 和 skill 模块循环依赖
+        from app.modules.skill.service import SkillError, run_skill
+
+        try:
+            data = await run_skill(msg.skill_code, msg.params)
+        except SkillError as exc:
+            return AiResult(
+                messageId=msg.message_id,
+                taskId=msg.task_id,
+                skillCode=msg.skill_code,
+                status="failed",
+                error=str(exc),
                 latencyMs=self._elapsed_ms(started),
             )
 
         return AiResult(
             messageId=msg.message_id,
+            taskId=msg.task_id,
             skillCode=msg.skill_code,
-            status="failed",
-            error=f"未知技能: {msg.skill_code}",
-            latencyMs=self._elapsed_ms(started),
+            status="degraded" if data["degraded"] else "success",
+            content=data["content"],
+            text=data["text"],
+            tokens=data["tokens"],
+            latencyMs=data["latencyMs"],
+            degraded=data["degraded"],
+            error=data["error"],
         )
 
     async def _publish_result(self, result: AiResult) -> None:
@@ -137,13 +167,14 @@ class Broker:
 
         # by_alias=True：输出 camelCase，Java 才认得
         body = result.model_dump_json(by_alias=True, exclude_none=True).encode("utf-8")
+        routing_key = f"ai.result.{result.skill_code or 'unknown'}"
         await self._result_exchange.publish(
             Message(
                 body=body,
                 content_type="application/json",
                 delivery_mode=DeliveryMode.PERSISTENT,
             ),
-            routing_key=f"ai.result.{tp.SKILL_PROBE}",
+            routing_key=routing_key,
         )
 
     @staticmethod

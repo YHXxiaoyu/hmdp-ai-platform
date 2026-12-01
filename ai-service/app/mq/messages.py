@@ -1,6 +1,6 @@
 """跨语言消息契约。
 
-字段名必须和 Java 侧 com.hmdp.dto.mq.* 对齐：
+字段名必须和 Java 侧 com.hmdp.domain.dto.mq.* 对齐：
 线上是 camelCase，Python 代码里用 snake_case，靠 alias 映射。
 改字段时两边一起改，并同步 docs/data-design.md 第 5 节。
 """
@@ -30,7 +30,11 @@ class AiResult(BaseModel):
     task_id: int | None = Field(default=None, alias="taskId")
     skill_code: str | None = Field(default=None, alias="skillCode")
     status: str
-    content: str | None = None
+    # 结构化结果（技能输出解析后的 JSON）
+    content: dict | None = None
+    # 降级时的兜底文本；probe 的回显也放这里
+    text: str | None = None
     tokens: dict[str, int] | None = None
     latency_ms: int | None = Field(default=None, alias="latencyMs")
+    degraded: bool = False
     error: str | None = None
