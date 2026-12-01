@@ -5,11 +5,12 @@ Java 侧看到的是「服务在、依赖挂了」，而不是「服务没起来
 """
 
 from contextlib import asynccontextmanager
-
+from app.agents.customer_service import build_customer_service_graph
+from app.infra.checkpointer import close_checkpointer, init_checkpointer
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-
+from app.infra.embedding import embedding_client
 from app.core.config import settings
 from app.core.exceptions import ApplicationError
 from app.core.logging import configure_logging, get_logger
@@ -18,10 +19,9 @@ from app.infra.java_client import java_client
 from app.infra.llm import llm_client
 from app.infra.milvus_client import milvus_store
 from app.mq.broker import broker
-
+from app.core.trace import TraceIdMiddleware
 configure_logging()
 logger = get_logger(__name__)
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -36,20 +36,33 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.exception("RabbitMQ 连接失败，服务继续以 HTTP 模式启动")
 
+    try:
+        checkpointer = await init_checkpointer()
+        app.state.agent = build_customer_service_graph(checkpointer)
+        logger.info("智能客服图已初始化")
+    except Exception:
+        logger.exception("初始化客服图失败，/agent/chat 将不可用")
+        app.state.agent = None
     yield
 
     await broker.stop()
     await java_client.close()
     await llm_client.close()
+    await embedding_client.close()
     await close_pool()
+    await close_checkpointer()
     logger.info("应用已关闭")
 
 
 app = FastAPI(title=settings.app_name, version="0.2.0", lifespan=lifespan)
-
+app.add_middleware(TraceIdMiddleware)
 from app.modules.debug.router import router as debug_router  # noqa: E402
 from app.modules.skill.router import router as skill_router  # noqa: E402
+from app.modules.rag.router import router as rag_router  # noqa: E402
+from app.modules.chat.router import router as chat_router  # noqa: E402
 
+app.include_router(chat_router)
+app.include_router(rag_router)
 app.include_router(debug_router)
 app.include_router(skill_router)
 
@@ -124,4 +137,5 @@ if __name__ == "__main__":
         host=settings.app_host,
         port=settings.app_port,
         reload=True,
+        loop="app.core.eventloop:selector_loop_factory",
     )

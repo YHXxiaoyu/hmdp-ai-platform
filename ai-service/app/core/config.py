@@ -46,5 +46,12 @@ class Settings(BaseSettings):
     model_name: str = "qwen-plus"
     model_timeout: float = 60.0
 
+    # 向量化（单独配：DeepSeek 没有 embedding 接口，不能和 model_base_url 混用）
+    embedding_api_key: str = ""          # 留空则复用 model_api_key
+    embedding_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    embedding_model: str = "text-embedding-v3"
+    embedding_dim: int = 1024            # 必须和 Milvus 集合的 dim 一致
+    embedding_batch_size: int = 10       # DashScope text-embedding-v3 单次最多 10 条
+
 
 settings = Settings()

@@ -1,0 +1,32 @@
+{"query": "哪里能吃到地道的港式茶餐厅", "expect_any_shop": [1], "expect_type": null, "note": "找店类，任何文档类型命中都对"}
+{"query": "港式烧鹅和菠萝油哪家有", "expect_any_shop": [1], "expect_type": null, "note": "菜品"}
+{"query": "想吃老北京铜锅涮羊肉", "expect_any_shop": [2, 6], "expect_type": null, "note": "两家都是铜锅涮肉"}
+{"query": "冬天和朋友一起吃羊蝎子火锅", "expect_any_shop": [9], "expect_type": null, "note": "羊蝎子"}
+{"query": "杭州本地菜哪里比较正宗", "expect_any_shop": [3], "expect_type": null, "note": "杭帮菜——知识库里没有菜系字段，预计会失败"}
+{"query": "想吃东坡肉和西湖醋鱼", "expect_any_shop": [3], "expect_type": null, "note": "杭帮招牌菜"}
+{"query": "适合求婚的高档西餐厅", "expect_any_shop": [4], "expect_type": null, "note": "西餐/约会场景"}
+{"query": "人均三百左右的西餐有没有推荐", "expect_any_shop": [4], "expect_type": null, "note": "价格匹配 Mamala 人均290"}
+{"query": "海底捞在哪家商场", "expect_any_shop": [5], "expect_type": "shop", "note": "地址只能在店铺文档里"}
+{"query": "火锅店服务好一点的有推荐吗", "expect_any_shop": [5], "expect_type": null, "note": "海底捞服务标签"}
+{"query": "想吃烤鱼，蒜香的", "expect_any_shop": [7], "expect_type": null, "note": "烤鱼"}
+{"query": "运河上街附近有什么日料", "expect_any_shop": [8], "expect_type": null, "note": "商圈+品类"}
+{"query": "一个人吃午饭，有安静点的日料店吗", "expect_any_shop": [8], "expect_type": null, "note": "场景+品类"}
+{"query": "哪家KTV音响效果比较好", "expect_any_shop": [10, 11, 12, 13, 14], "expect_type": null, "note": "KTV 任意一家"}
+{"query": "公司团建想唱歌，哪家KTV有包厢", "expect_any_shop": [10, 11, 12, 13, 14], "expect_type": null, "note": "KTV 任意一家"}
+{"query": "水晶城那边有什么可以玩的地方", "expect_any_shop": [5, 11], "expect_type": null, "note": "同一商圈的店"}
+{"query": "这家店有什么优惠券", "expect_any_shop": [1], "expect_type": "voucher", "note": "券只能来自券文档"}
+{"query": "有没有秒杀的代金券可以抢", "expect_any_shop": null, "expect_type": "voucher", "note": "任意秒杀券"}
+{"query": "中午有没有便宜的套餐", "expect_any_shop": null, "expect_type": "voucher", "note": "午市套餐"}
+{"query": "代金券能叠加使用吗", "expect_any_shop": null, "expect_type": "voucher", "note": "使用规则"}
+{"query": "这家店周末要排队多久", "expect_any_shop": [1, 5], "expect_type": null, "note": "笔记里的等位经验"}
+{"query": "103茶餐厅的推荐菜", "expect_any_shop": [1], "expect_type": null, "note": "店名+菜品"}
+{"query": "海底捞的番茄锅底好喝吗", "expect_any_shop": [5], "expect_type": null, "note": "店名+单品"}
+{"query": "新白鹿人均消费大概多少", "expect_any_shop": [3], "expect_type": "shop", "note": "人均只在店铺文档里"}
+{"query": "炉鱼营业到几点", "expect_any_shop": [7], "expect_type": "shop", "note": "营业时间只在店铺文档里"}
+{"query": "浅草屋的三文鱼新鲜吗", "expect_any_shop": [8], "expect_type": null, "note": "店名+品质"}
+{"query": "停车方便吗", "expect_any_shop": null, "expect_type": null, "note": "问答很泛，只看能否召回相关内容"}
+{"query": "适合带爸妈吃饭的餐厅", "expect_any_shop": [3, 6, 9], "expect_type": null, "note": "场景匹配家常/涮锅"}
+{"query": "生日聚会去哪家KTV能布置包厢", "expect_any_shop": [10, 11, 12, 13, 14], "expect_type": null, "note": "KTV 生日场景"}
+{"query": "拱宸桥附近人均一百以内的火锅", "expect_any_shop": [2, 6], "expect_type": null, "note": "商圈+价格+品类"}
+{"query": "有沒有不辣的火锅", "expect_any_shop": [2, 5, 6, 9], "expect_type": null, "note": "口味约束"}
+{"query": "蔡馬洪涛的麻酱烧饼好吃吗", "expect_any_shop": [2], "expect_type": null, "note": "店名+单品"}
