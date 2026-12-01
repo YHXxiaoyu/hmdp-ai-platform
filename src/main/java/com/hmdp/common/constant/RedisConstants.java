@@ -21,5 +21,7 @@ public class RedisConstants {
     public static final String SHOP_GEO_KEY = "shop:geo:";
     public static final String USER_SIGN_KEY = "sign:";
     public static final String SHOP_TYPE = "shop:type:";
-
+    public static final String SECKILL_ORDER_KEY = "seckill:order:";
+    /** 秒杀发件箱：Lua 扣库存时原子写入，relay 线程负责转发到 RabbitMQ */
+    public static final String SECKILL_OUTBOX_KEY = "seckill:outbox";
 }

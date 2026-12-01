@@ -1,6 +1,7 @@
 package com.hmdp.config;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
@@ -57,6 +58,13 @@ public class RabbitMqConfig {
     public static final String ORDER_DLX = "order.dlx";
     public static final String ORDER_DLX_QUEUE = "order.dlx.queue";
     public static final String ORDER_DEAD_ROUTING = "order.dead";
+    public static final String ORDER_TIMEOUT_QUEUE = "order.timeout.queue";
+    public static final String ORDER_DELAY_EXCHANGE = "order.delay.exchange";
+    public static final String ORDER_TIMEOUT_ROUTING = "order.timeout";
+
+    /** 延迟队列 TTL：默认 15 分钟；测试时可用 ORDER_DELAY_TTL_MS 压小（如 120000） */
+    @Value("${order.delay-ttl-ms:900000}")
+    private int delayTtlMs;
 
     // ==================== AI 任务 ====================
 
@@ -122,26 +130,43 @@ public class RabbitMqConfig {
         return BindingBuilder.bind(orderCreateQueue()).to(orderExchange()).with(ORDER_CREATE_ROUTING);
     }
 
+    // ==================== 超时队列 ====================
+
+    @Bean
+    public Queue orderTimeoutQueue() {
+        return QueueBuilder.durable(ORDER_TIMEOUT_QUEUE)
+                .deadLetterExchange(ORDER_DLX)
+                .deadLetterRoutingKey(ORDER_DEAD_ROUTING)
+                .build();
+    }
+
+    @Bean
+    public Binding orderTimeoutBinding() {
+        return BindingBuilder.bind(orderTimeoutQueue()).to(orderExchange()).with(ORDER_TIMEOUT_ROUTING);
+    }
+
     // ==================== 延迟队列 ====================
 
     @Bean
     public DirectExchange orderDelayExchange() {
-        return new DirectExchange(ORDER_DELAY_QUEUE + ".exchange", true, false);
+        return new DirectExchange(ORDER_DELAY_EXCHANGE, true, false);
     }
 
     /**
      * 延迟队列的三要素：
-     * 1. x-message-ttl：消息在队列里躺满 15 分钟
+     * 1. x-message-ttl：消息在队列里躺满 TTL（默认 15 分钟）
      * 2. x-dead-letter-exchange：到期后转回订单交换机
-     * 3. x-dead-letter-routing-key：转成 order.create，被下单消费者再处理一次
+     * 3. x-dead-letter-routing-key：转成 order.timeout，交给超时消费者
      * 消费端拿到消息后先查订单状态，已支付就跳过，未支付才回补库存。
      */
     @Bean
     public Queue orderDelayQueue() {
         return QueueBuilder.durable(ORDER_DELAY_QUEUE)
-                .ttl(ORDER_DELAY_TTL_MS)
+                .ttl(delayTtlMs)
+                // 15 分钟后死信回订单交换机，但走 timeout 路由，
+                // 不能走 create —— 否则超时消息会被当成新订单再建一遍
                 .deadLetterExchange(ORDER_EXCHANGE)
-                .deadLetterRoutingKey(ORDER_CREATE_ROUTING)
+                .deadLetterRoutingKey(ORDER_TIMEOUT_ROUTING)
                 .build();
     }
 

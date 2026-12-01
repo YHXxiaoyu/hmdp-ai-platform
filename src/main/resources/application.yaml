@@ -55,6 +55,11 @@ agent:
   connect-timeout: 5s
   response-timeout: 120s
 
+# 秒杀订单
+order:
+  # 延迟队列 TTL：默认 15 分钟；验收时可临时压成 120000（2 分钟）
+  delay-ttl-ms: ${ORDER_DELAY_TTL_MS:900000}
+
 management:
   endpoints:
     web:

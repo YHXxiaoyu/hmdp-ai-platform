@@ -1,6 +1,6 @@
 # hm-dianping AI 化改造 · 总纲
 
-> 状态：Phase 0 / 1 / 2 / 3 完成（2026-12-01）
+> 状态：Phase 0 / 1 / 2 / 3 / 4 完成（2026-12-01）
 > 仓库：https://github.com/YHXxiaoyu/hmdp-ai-platform
 > 约定：设计与文档由 Claude 维护；**代码由 Claude 写、用户粘贴验证**；每阶段结束统一验收，不逐行写测试。
 > 关联文档：[架构与链路](docs/architecture.md) · [升级清单](docs/upgrade-manifest.md) · [数据设计](docs/data-design.md) · [环境核查](docs/env-check.md)
@@ -136,12 +136,14 @@
 
 ### Phase 4 · 秒杀迁 RabbitMQ（第 5 周）
 
-- [ ] Redis Stream → RabbitMQ（保留 Lua 预扣）
-- [ ] 订单状态机（待支付/已支付/已取消）
-- [ ] 延迟队列超时回补 + 对账 Job
-- [ ] `messageId` + DB 唯一索引幂等
+- [x] Redis Stream → RabbitMQ（Lua 预扣 + 发件箱原子写入，relay 负责投递）
+- [x] 订单状态机（未支付 / 已支付 / 已取消）
+- [x] 延迟队列超时回补（TTL 可配）+ 对账 Job 兜底
+- [x] `messageId` + DB 唯一索引幂等
+- [x] 订单 MQ 链路 traceId（消息头传递，监听器接回 MDC）
 
-**验收**：并发压测零超卖；模拟未支付回补库存；kill 消费者消息不丢。
+**验收**：200 并发抢 126 库存零超卖；2 分钟 TTL 实测超时取消并回补；服务停机期间下单重启后自动落库。
+（AI 链路的 MQ traceId 尚未传，留到 Phase 5）
 
 ---
 
@@ -192,13 +194,14 @@
 
 ## 7. 下一步
 
-Phase 3 已验收（2026-12-01）：RAG 入库与检索、LangGraph Agent、SSE 透传、FastMCP 全部通过。
+Phase 4 已验收（2026-12-01）：秒杀迁 RabbitMQ 完成，发件箱保证「扣库存 + 记账」原子、
+relay 负责投递，延迟队列与对账 Job 双保险，200 并发零超卖。
 
-进入 **Phase 4 · 秒杀迁 RabbitMQ**：
+进入 **Phase 5 · 缓存 + 商家侧 + 工程化**：
 
-- Redis Stream → RabbitMQ，保留 Lua 预扣库存
-- 订单状态机：待支付 / 已支付 / 已取消
-- 延迟队列超时回补库存 + 对账 Job
-- `messageId` + DB 唯一索引保证幂等
-- 顺带补上 MQ 链路的 traceId（Java 发消息写头、Python/Java 消费端读取）
-- 验收：并发压测零超卖；模拟未支付超时回补；kill 消费者消息不丢
+- 两级缓存（Caffeine + Redis）+ 布隆过滤器 + 随机 TTL
+- 商家侧：店铺 / 券 / 评价回复 + 预约模块
+- 文档与工程化：Knife4j、Actuator、统一异常与校验
+- docker-compose 编排 + CI + 压测报告 + README 架构图
+- 顺带补：AI 链路（`ai.skill` / `ai.result`）的 MQ traceId、秒杀测试数据清理脚本
+- 验收：一键起环境；README 含 QPS / P99 / 缓存命中率

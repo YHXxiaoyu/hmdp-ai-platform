@@ -42,6 +42,9 @@ public class VoucherOrder implements Serializable {
      */
     private Long voucherId;
 
+    /** MQ 消息 id，配合数据库唯一索引做消费幂等 */
+    private String messageId;
+
     /**
      * 支付方式 1：余额支付；2：支付宝；3：微信
      */
