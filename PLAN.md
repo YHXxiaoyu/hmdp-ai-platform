@@ -1,6 +1,6 @@
 # hm-dianping AI 化改造 · 总纲
 
-> 状态：Phase 0 / 1 / 2 完成（2026-12-01）
+> 状态：Phase 0 / 1 / 2 / 3 完成（2026-12-01）
 > 仓库：https://github.com/YHXxiaoyu/hmdp-ai-platform
 > 约定：设计与文档由 Claude 维护；**代码由 Claude 写、用户粘贴验证**；每阶段结束统一验收，不逐行写测试。
 > 关联文档：[架构与链路](docs/architecture.md) · [升级清单](docs/upgrade-manifest.md) · [数据设计](docs/data-design.md) · [环境核查](docs/env-check.md)
@@ -124,10 +124,11 @@
 
 ### Phase 3 · RAG + 智能客服 + MCP（第 4 周）
 
-- [ ] 店铺/笔记 → 切分 → embedding → Milvus 入库
-- [ ] LangGraph 会话（PG checkpointer）+ 工具调用
-- [ ] FastMCP 封装 4 个业务工具
-- [ ] Java SSE 透传 `/internal/v1/agent/chat`
+- [x] 店铺/笔记 → 切分 → embedding → Milvus 入库（批量嵌入，359 分块 19 秒）
+- [x] 检索接口 + 32 题评测集（店铺召回@5 0.969，MRR 0.917）
+- [x] LangGraph 会话（PG checkpointer）+ 工具调用
+- [x] FastMCP 封装 4 个业务工具，与 Agent 共用 `business` 层
+- [x] Java SSE 透传 `/ai/chat` + threadId 隔离 + traceId 全链路
 
 **验收**：Claude Desktop 里问「这家店有什么券」能自行调工具；客服 3 轮上下文不丢。
 
@@ -191,13 +192,13 @@
 
 ## 7. 下一步
 
-Phase 2 已验收（2026-12-01）：同步摘要、异步生成、Schema 校验、重试降级、调用记账全部通过。
+Phase 3 已验收（2026-12-01）：RAG 入库与检索、LangGraph Agent、SSE 透传、FastMCP 全部通过。
 
-进入 **Phase 3 · RAG + 智能客服 + MCP**：
+进入 **Phase 4 · 秒杀迁 RabbitMQ**：
 
-- 店铺/笔记/评论 → 切分 → DashScope embedding → Milvus `hmdp_doc` 入库
-- 检索接口：按 `shop_id` 过滤 + COSINE top-k
-- LangGraph 会话编排（PG checkpointer 存状态）
-- FastMCP 封装业务工具（店铺查询、券查询、评论检索）
-- Java SSE 透传 `/internal/v1/agent/chat`
-- 验收：客服 3 轮上下文不丢；Claude Desktop 里能自行调工具
+- Redis Stream → RabbitMQ，保留 Lua 预扣库存
+- 订单状态机：待支付 / 已支付 / 已取消
+- 延迟队列超时回补库存 + 对账 Job
+- `messageId` + DB 唯一索引保证幂等
+- 顺带补上 MQ 链路的 traceId（Java 发消息写头、Python/Java 消费端读取）
+- 验收：并发压测零超卖；模拟未支付超时回补；kill 消费者消息不丢
