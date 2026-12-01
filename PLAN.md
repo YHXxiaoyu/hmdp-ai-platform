@@ -1,6 +1,6 @@
 # hm-dianping AI 化改造 · 总纲
 
-> 状态：Phase 0 完成 · Phase 1 完成（2026-11-30）
+> 状态：Phase 0 / 1 / 2 完成（2026-12-01）
 > 仓库：https://github.com/YHXxiaoyu/hmdp-ai-platform
 > 约定：设计与文档由 Claude 维护；**代码由 Claude 写、用户粘贴验证**；每阶段结束统一验收，不逐行写测试。
 > 关联文档：[架构与链路](docs/architecture.md) · [升级清单](docs/upgrade-manifest.md) · [数据设计](docs/data-design.md) · [环境核查](docs/env-check.md)
@@ -111,10 +111,12 @@
 
 ### Phase 2 · AI 技能中心（第 3 周）
 
-- [ ] `ai_skill` 表 + `SkillRegistry` + 模型客户端
-- [ ] 技能 `blog_summary`（同步）+ `blog_generate`（异步）
-- [ ] 输出 JSON Schema 校验 + 失败降级模板
-- [ ] `ai_call_log` 记录 token / 延迟 / 状态
+- [x] `ai_skill` 表 + 技能执行器 + 模型客户端（OpenAI 兼容，DashScope/DeepSeek 可切换）
+- [x] 技能 `blog_summary`（同步）+ `blog_generate`（异步）
+- [x] 输出 JSON Schema 校验 + 重试 + 失败降级模板
+- [x] `ai_call_log` 记录 token / 延迟 / 状态
+- [x] MySQL `ai_task` 任务表 + 状态机（0待处理 / 1处理中 / 2成功 / 3失败）
+- [x] Java 入口：`/ai/summary/{blogId}`（同步）、`/ai/blog-generate`（异步）、`/ai/task/{id}`
 
 **验收**：输入一条笔记生成摘要与探店文案；日志有 token 与耗时；非法输出能降级。
 
@@ -189,12 +191,13 @@
 
 ## 7. 下一步
 
-Phase 1 已验收（2026-11-30）：Java ⇄ Python 双向调用、MQ 往返、Milvus 增删查全部通过。
+Phase 2 已验收（2026-12-01）：同步摘要、异步生成、Schema 校验、重试降级、调用记账全部通过。
 
-进入 **Phase 2 · AI 技能中心**：
+进入 **Phase 3 · RAG + 智能客服 + MCP**：
 
-- MySQL 建 `ai_task` 表（任务状态机）
-- `ai_skill` 配置读取 + 模型客户端（DeepSeek / DashScope 可切换）
-- 技能 `blog_summary`（同步）+ `blog_generate`（异步，走 MQ）
-- 输出 Schema 校验 + 失败降级模板
-- `ai_call_log` 记录 token / 延迟 / 状态，message_id 幂等
+- 店铺/笔记/评论 → 切分 → DashScope embedding → Milvus `hmdp_doc` 入库
+- 检索接口：按 `shop_id` 过滤 + COSINE top-k
+- LangGraph 会话编排（PG checkpointer 存状态）
+- FastMCP 封装业务工具（店铺查询、券查询、评论检索）
+- Java SSE 透传 `/internal/v1/agent/chat`
+- 验收：客服 3 轮上下文不丢；Claude Desktop 里能自行调工具
