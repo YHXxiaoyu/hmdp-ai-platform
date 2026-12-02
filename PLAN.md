@@ -1,6 +1,6 @@
 # hm-dianping AI 化改造 · 总纲
 
-> 状态：Phase 0 / 1 / 2 / 3 / 4 完成（2026-12-01）
+> 状态：Phase 0 / 1 / 2 / 3 / 4 / 5 完成（2026-12-02）
 > 仓库：https://github.com/YHXxiaoyu/hmdp-ai-platform
 > 约定：设计与文档由 Claude 维护；**代码由 Claude 写、用户粘贴验证**；每阶段结束统一验收，不逐行写测试。
 > 关联文档：[架构与链路](docs/architecture.md) · [升级清单](docs/upgrade-manifest.md) · [数据设计](docs/data-design.md) · [环境核查](docs/env-check.md)
@@ -149,12 +149,14 @@
 
 ### Phase 5 · 缓存 + 商家侧 + 工程化（第 6 周）
 
-- [ ] 两级缓存（Caffeine + Redis）+ 布隆 + 随机 TTL
-- [ ] 商家侧（店铺/券/评价回复）+ 预约模块
-- [ ] Knife4j、Actuator、统一异常/校验
-- [ ] docker-compose 编排 + CI + 压测报告 + README 架构图
+- [x] 两级缓存（Caffeine + Redis）+ 布隆 + 随机 TTL
+- [x] 商家侧（店铺/券/评价回复）+ 预约模块
+- [x] Knife4j、Actuator、统一异常/校验
+- [x] docker-compose 编排 + CI + 压测报告 + README 架构图
+- [x] 顺带补：AI 链路 MQ traceId、测试数据清理脚本
 
-**验收**：一键起环境；README 含 QPS / P99 / 命中率。
+**验收**：店铺详情 325 QPS / 列表 77 QPS，P99 476 / 1081 ms；
+秒杀 200 并发零超卖；评论、预约、回复、看板全链路通过。
 
 ---
 
@@ -194,14 +196,17 @@
 
 ## 7. 下一步
 
-Phase 4 已验收（2026-12-01）：秒杀迁 RabbitMQ 完成，发件箱保证「扣库存 + 记账」原子、
-relay 负责投递，延迟队列与对账 Job 双保险，200 并发零超卖。
+Phase 5 已验收（2026-12-02）：两级缓存、布隆过滤器、商家侧（店铺 / 券 / 预约 /
+评价回复 / 经营看板）、统一异常与校验、Knife4j 分组、Actuator、Docker 编排、
+GitHub Actions、压测报告全部完成；AI 链路 MQ traceId 已闭环。
 
-进入 **Phase 5 · 缓存 + 商家侧 + 工程化**：
+**待验证**：本地机器没有 Docker CLI，`docker compose --profile app up --build`
+的镜像构建尚未实际执行，需要在有 Docker 的机器上跑一次。
 
-- 两级缓存（Caffeine + Redis）+ 布隆过滤器 + 随机 TTL
-- 商家侧：店铺 / 券 / 评价回复 + 预约模块
-- 文档与工程化：Knife4j、Actuator、统一异常与校验
-- docker-compose 编排 + CI + 压测报告 + README 架构图
-- 顺带补：AI 链路（`ai.skill` / `ai.result`）的 MQ traceId、秒杀测试数据清理脚本
-- 验收：一键起环境；README 含 QPS / P99 / 缓存命中率
+后续可选的增强方向：
+
+- 站内信：商家回复 / 预约状态变更时通知用户（同事务写库，前端轮询未读数）
+- 订单核销：补齐订单状态 3（已核销），商家扫码/输入订单号核销
+- 多实例 L1 失效：Redis 发布订阅广播缓存失效，替代 5 分钟自然过期
+- AI 经营分析：基于看板数据做趋势总结、评价情感分析、自动回复草稿
+- 多轮预约容量：按时段/桌位限制可预约人数

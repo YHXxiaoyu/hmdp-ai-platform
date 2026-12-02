@@ -1,0 +1,13 @@
+# Java 镜像构建只需要 pom.xml 和 src
+.git
+.idea
+.gradle
+target
+deploy
+docs
+ai-service
+*.log
+.env
+.env.*
+README.md
+PLAN.md

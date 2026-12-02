@@ -1,30 +1,31 @@
 package com.hmdp.controller;
 
-
 import cn.hutool.core.bean.BeanUtil;
-import com.hmdp.domain.dto.LoginFormDTO;
 import com.hmdp.common.Result;
+import com.hmdp.common.context.UserHolder;
+import com.hmdp.domain.dto.LoginFormDTO;
 import com.hmdp.domain.dto.UserDTO;
 import com.hmdp.domain.po.User;
 import com.hmdp.domain.po.UserInfo;
 import com.hmdp.service.IUserInfoService;
 import com.hmdp.service.IUserService;
-import com.hmdp.common.context.UserHolder;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.*;
-
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-/**
- * <p>
- * 前端控制器
- * </p>
- *
- * @author 虎哥
- * @since 2021-12-22
- */
 @Slf4j
+@Validated
 @RestController
 @RequestMapping("/user")
 public class UserController {
@@ -39,23 +40,26 @@ public class UserController {
      * 发送手机验证码
      */
     @PostMapping("code")
-    public Result sendCode(@RequestParam("phone") String phone, HttpSession session) {
-        // TODO 发送短信验证码并保存验证码
+    public Result sendCode(
+            @RequestParam("phone")
+            @Pattern(regexp = "^1[3-9]\\d{9}$", message = "手机号格式不正确") String phone,
+            HttpSession session) {
         return userService.sendCode(phone, session);
     }
 
     /**
      * 登录功能
+     *
      * @param loginForm 登录参数，包含手机号、验证码；或者手机号、密码
      */
     @PostMapping("/login")
-    public Result login(@RequestBody LoginFormDTO loginForm, HttpSession session){
-        // TODO 实现登录功能
+    public Result login(@Valid @RequestBody LoginFormDTO loginForm, HttpSession session) {
         return userService.login(loginForm, session);
     }
 
     /**
      * 登出功能：删除 Redis 中的 token
+     *
      * @param token 请求头 Authorization 中的令牌
      */
     @PostMapping("/logout")
@@ -64,56 +68,45 @@ public class UserController {
     }
 
     @GetMapping("/me")
-    public Result me(){
-        // TODO 获取当前登录的用户并返回
+    public Result me() {
         UserDTO user = UserHolder.getUser();
         return Result.ok(user);
     }
 
     @GetMapping("/info/{id}")
-    public Result info(@PathVariable("id") Long userId){
-        // 查询详情
+    public Result info(@PathVariable("id") Long userId) {
         UserInfo info = userInfoService.getById(userId);
         if (info == null) {
-            // 没有详情，应该是第一次查看详情
             return Result.ok();
         }
         info.setCreateTime(null);
         info.setUpdateTime(null);
-        // 返回
         return Result.ok(info);
     }
 
-
-// UserController 根据id查询用户
     @GetMapping("/{id}")
-    public Result queryUserById(@PathVariable("id") Long userId){
-        // 查询详情
+    public Result queryUserById(@PathVariable("id") Long userId) {
         User user = userService.getById(userId);
         if (user == null) {
             return Result.ok();
         }
         UserDTO userDTO = BeanUtil.copyProperties(user, UserDTO.class);
-        // 返回
         return Result.ok(userDTO);
     }
 
-
     /**
      * 签到功能
-     * @return 无
      */
     @PostMapping("/sign")
-    public Result sign(){
+    public Result sign() {
         return userService.sign();
     }
 
     /**
      * 签到天数
-     * @return
      */
     @GetMapping("/sign/count")
-    public Result signCount(){
+    public Result signCount() {
         return userService.signCount();
     }
 }

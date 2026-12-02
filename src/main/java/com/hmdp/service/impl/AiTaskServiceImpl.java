@@ -14,7 +14,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
-
+import com.hmdp.config.TraceIdFilter;
+import org.slf4j.MDC;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -74,10 +75,24 @@ public class AiTaskServiceImpl extends ServiceImpl<AiTaskMapper, AiTask> impleme
         payload.put("userId", userId);
         payload.put("params", params);
 
+        // 改成
+        String traceId = MDC.get(TraceIdFilter.MDC_KEY);
+        if (traceId != null && !traceId.isEmpty()) {
+            // 消息体里带一份，header 里再带一份：
+            // Python 优先读 header，读不到再读 body，双保险
+            payload.put("traceId", traceId);
+        }
+
         rabbitTemplate.convertAndSend(
                 RabbitMqConfig.AI_SKILL_EXCHANGE,
                 "ai.skill." + SKILL_BLOG_GENERATE,
                 payload,
+                message -> {
+                    if (traceId != null && !traceId.isEmpty()) {
+                        message.getMessageProperties().setHeader(TraceIdFilter.HEADER, traceId);
+                    }
+                    return message;
+                },
                 new CorrelationData(messageId));
 
         task.setStatus(1);

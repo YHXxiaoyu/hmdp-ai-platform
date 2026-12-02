@@ -35,4 +35,11 @@ public interface IShopService extends IService<Shop> {
      * @return 商铺信息
      */
     Result queryShopByType(Integer typeId, Integer current, Double x, Double y);
+
+    /** 商家开店：创建成功后 owner_id 就是当前用户 */
+    Result createShop(Shop shop);
+
+    /** 商家营业 / 停业：status=1 营业，status=2 停业 */
+    Result changeStatus(Long shopId, Integer status);
+
 }

@@ -19,8 +19,29 @@ docker compose up -d
 
 首次启动会自动执行：
 
-- `mysql/init/01-schema.sql` → 建 `hmdp` 库和 11 张表
+- `mysql/init/01-schema.sql` → 建 `hmdp` 库和原始 11 张表
+- `mysql/init/02_ai_task.sql` → AI 任务表
+- `mysql/init/03_order_mq.sql` → 秒杀订单幂等字段与索引
+- `mysql/init/04_merchant.sql` → 店铺归属、预约、评价回复
+- `mysql/init/05_shop_status.sql` → 店铺营业状态
 - `postgres/init/01_hmdp_ai.sql` → 建 `hmdp_ai` 库、`ai_skill` / `ai_call_log`
+
+> 已经存在的数据库不会自动重跑 init 脚本，新增的迁移需要手动执行一次。
+
+## 连同业务服务一起启动（可选）
+
+```bash
+docker compose --profile app up -d --build
+```
+
+额外构建并启动：
+
+| 服务 | 容器 | 端口 | 说明 |
+|---|---|---|---|
+| Java 业务 | `hmdp-java` | 8083 | 多阶段构建，只保留 JRE |
+| Python AI | `hmdp-python` | 8000 | uv 官方镜像，依赖按 `uv.lock` 固定 |
+
+不加 `--profile app` 时只启中间件，适合本地用 IDEA / uvicorn 调试。
 
 ## 初始化 Milvus
 

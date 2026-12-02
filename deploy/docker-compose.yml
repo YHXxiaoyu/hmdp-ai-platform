@@ -159,6 +159,91 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # ============================================================
+  # 业务服务（可选）：docker compose --profile app up -d --build
+  # 不加 --profile app 时只启中间件，和以前一样。
+  # ============================================================
+
+  # ---------- Java 业务服务 ----------
+  java:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: hmdp-java
+    profiles: ["app"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_USER: hmdp
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-hmdp123}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-hmdp123}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-hmdp}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-hmdp123}
+      RABBITMQ_VHOST: /hmdp
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-change-me-internal-token}
+      AGENT_BASE_URL: http://python:8000
+      IMAGE_UPLOAD_DIR: /data/imgs
+    ports:
+      - "8083:8083"
+    volumes:
+      - uploads_data:/data/imgs
+    restart: unless-stopped
+
+  # ---------- Python AI 服务 ----------
+  python:
+    build:
+      context: ../ai-service
+      dockerfile: Dockerfile
+    container_name: hmdp-python
+    profiles: ["app"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      milvus:
+        condition: service_healthy
+    environment:
+      APP_HOST: 0.0.0.0
+      APP_PORT: "8000"
+      JAVA_BASE_URL: http://java:8083
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-change-me-internal-token}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-hmdp}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-hmdp123}
+      RABBITMQ_VHOST: /hmdp
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: hmdp_ai
+      POSTGRES_PASSWORD: ${POSTGRES_AI_PASSWORD:-hmdp_ai123}
+      POSTGRES_DATABASE: hmdp_ai
+      MILVUS_HOST: milvus
+      MILVUS_PORT: "19530"
+      MILVUS_DATABASE: hmdp
+      MILVUS_COLLECTION: hmdp_doc
+      MODEL_API_KEY: ${MODEL_API_KEY:-}
+      MODEL_BASE_URL: ${MODEL_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
+      MODEL_NAME: ${MODEL_NAME:-qwen-plus}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v3}
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
 volumes:
   mysql_data:
   redis_data:
@@ -167,3 +252,4 @@ volumes:
   etcd_data:
   minio_data:
   milvus_data:
+  uploads_data:

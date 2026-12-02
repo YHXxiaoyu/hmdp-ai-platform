@@ -6,15 +6,11 @@ import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
-/**
- * <p>
- *  Mapper 接口
- * </p>
- *
- * @author 虎哥
- * @since 2021-12-22
- */
 public interface VoucherMapper extends BaseMapper<Voucher> {
 
+    /** 用户端：只看上架中的券 */
     List<Voucher> queryVoucherOfShop(@Param("shopId") Long shopId);
+
+    /** 商家端：包含已下架的券 */
+    List<Voucher> queryAllVoucherOfShop(@Param("shopId") Long shopId);
 }

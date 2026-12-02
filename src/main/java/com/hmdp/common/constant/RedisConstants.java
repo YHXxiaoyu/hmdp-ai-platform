@@ -24,4 +24,10 @@ public class RedisConstants {
     public static final String SECKILL_ORDER_KEY = "seckill:order:";
     /** 秒杀发件箱：Lua 扣库存时原子写入，relay 线程负责转发到 RabbitMQ */
     public static final String SECKILL_OUTBOX_KEY = "seckill:outbox";
+    /** 店铺缓存 TTL（秒）：Redis 层会再叠加 0~20% 随机抖动 */
+    public static final long CACHE_SHOP_TTL_SECONDS = 30L * 60;
+    /** 店铺类型缓存 TTL（秒）：类型是低频变更数据，缓存久一点 */
+    public static final long CACHE_SHOP_TYPE_TTL_SECONDS = 60L * 60;
+    /** 布隆过滤器 key：店铺 id 预检，防缓存穿透 */
+    public static final String SHOP_BLOOM_KEY = "bloom:shop";
 }

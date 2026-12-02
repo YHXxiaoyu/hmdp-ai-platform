@@ -58,7 +58,11 @@
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-pool2</artifactId>
         </dependency>
-
+        <!-- Caffeine：L1 本地缓存（两级缓存的进程内层） -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
         <!-- MyBatis-Plus：Boot3 专用 starter + 分页 jsqlparser -->
         <dependency>
             <groupId>com.baomidou</groupId>

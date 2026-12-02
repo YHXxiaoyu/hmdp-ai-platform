@@ -1,16 +1,15 @@
 package com.hmdp.service;
 
-import com.hmdp.domain.po.BlogComments;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.hmdp.common.Result;
+import com.hmdp.domain.dto.CommentCreateDTO;
+import com.hmdp.domain.po.BlogComments;
 
-/**
- * <p>
- *  服务类
- * </p>
- *
- * @author 虎哥
- * @since 2021-12-22
- */
 public interface IBlogCommentsService extends IService<BlogComments> {
 
+    /** 某篇笔记下的评价（带评价人信息和商家回复） */
+    Result queryByBlog(Long blogId);
+
+    /** 用户发表评价 */
+    Result saveComment(CommentCreateDTO dto);
 }

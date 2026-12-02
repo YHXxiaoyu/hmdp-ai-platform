@@ -1,54 +1,37 @@
 package com.hmdp.service.impl;
 
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONUtil;
-import com.hmdp.common.Result;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.hmdp.domain.po.ShopType;
 import com.hmdp.mapper.ShopTypeMapper;
 import com.hmdp.service.IShopTypeService;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.hmdp.utils.TwoLevelCache;
+import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.Resource;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import static com.hmdp.common.constant.RedisConstants.CACHE_SHOP_TYPE_TTL_SECONDS;
 import static com.hmdp.common.constant.RedisConstants.SHOP_TYPE;
 
-/**
- * <p>
- *  服务实现类
- * </p>
- *
- * @author 虎哥
- * @since 2021-12-22
- */
 @Service
 public class ShopTypeServiceImpl extends ServiceImpl<ShopTypeMapper, ShopType> implements IShopTypeService {
+
     @Resource
-    private StringRedisTemplate stringRedisTemplate;
+    private TwoLevelCache twoLevelCache;
+
     /**
-     * 查询店铺类型
-     * @return
+     * 店铺类型：低频变更、高频读取，是最适合两级缓存的场景。
+     * key 用空串，保持原来的 Redis key 不变（shop:type:）。
      */
     @Override
     public List<ShopType> queryType() {
-        String s = stringRedisTemplate.opsForValue().get(SHOP_TYPE);
-        List<ShopType> shopTypes = JSONUtil.toList(s, ShopType.class);
-
-        if(shopTypes != null && !shopTypes.isEmpty()){
-
-            return shopTypes;
-
-        }
-        shopTypes = query().orderByAsc("sort").list();
-        if (shopTypes == null){
-            return Collections.emptyList();
-        }
-        stringRedisTemplate.opsForValue().set(SHOP_TYPE, JSONUtil.toJsonStr(shopTypes));
-
-        return shopTypes;
+        return twoLevelCache.get(SHOP_TYPE, "", new TypeReference<List<ShopType>>() {
+                }, CACHE_SHOP_TYPE_TTL_SECONDS,
+                () -> {
+                    List<ShopType> list = query().orderByAsc("sort").list();
+                    return list == null ? Collections.emptyList() : list;
+                });
     }
 }

@@ -2,11 +2,13 @@ package com.hmdp.mq;
 
 import cn.hutool.json.JSONUtil;
 import com.hmdp.config.RabbitMqConfig;
+import com.hmdp.config.TraceIdFilter;
 import com.hmdp.domain.dto.mq.AiResultMessage;
 import com.hmdp.service.IAiTaskService;
 import com.rabbitmq.client.Channel;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.support.AmqpHeaders;
@@ -35,7 +37,15 @@ public class AiResultListener {
 
     @RabbitListener(queues = RabbitMqConfig.AI_RESULT_QUEUE)
     public void onResult(AiResultMessage message, Message raw, Channel channel,
-                         @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag) throws IOException {
+                         @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag,
+                         @Header(name = TraceIdFilter.HEADER, required = false) String traceId)
+            throws IOException {
+
+        // 接回生产端的链路：Python 回传时把 traceId 放在消息头里
+        String previous = MDC.get(TraceIdFilter.MDC_KEY);
+        MDC.put(TraceIdFilter.MDC_KEY,
+                traceId != null && !traceId.isEmpty() ? traceId : TraceIdFilter.newTraceId());
+
         try {
             log.info("收到 AI 结果: messageId={}, taskId={}, skillCode={}, status={}, latencyMs={}",
                     message.getMessageId(), message.getTaskId(), message.getSkillCode(),
@@ -54,6 +64,12 @@ public class AiResultListener {
         } catch (Exception e) {
             log.error("处理 AI 结果失败, messageId={}", message == null ? null : message.getMessageId(), e);
             channel.basicNack(deliveryTag, false, false);
+        } finally {
+            if (previous == null) {
+                MDC.remove(TraceIdFilter.MDC_KEY);
+            } else {
+                MDC.put(TraceIdFilter.MDC_KEY, previous);
+            }
         }
     }
 

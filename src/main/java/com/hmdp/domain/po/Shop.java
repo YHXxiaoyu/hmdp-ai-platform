@@ -34,6 +34,10 @@ public class Shop implements Serializable {
     private Long id;
 
     /**
+     * 商家用户id（tb_user.id）：谁是这家店的经营者
+     */
+    private Long ownerId;
+    /**
      * 商铺名称
      */
     private String name;
@@ -92,7 +96,10 @@ public class Shop implements Serializable {
      * 营业时间，例如 10:00-22:00
      */
     private String openHours;
-
+    /**
+     * 店铺状态：1 营业，2 停业
+     */
+    private Integer status;
     /**
      * 创建时间
      */

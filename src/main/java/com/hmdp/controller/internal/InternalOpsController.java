@@ -14,7 +14,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
+import com.hmdp.config.TraceIdFilter;
+import org.slf4j.MDC;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -38,6 +39,8 @@ public class InternalOpsController {
     @Resource
     private AiResultListener aiResultListener;
 
+    @Resource
+    private com.hmdp.utils.TwoLevelCache twoLevelCache;
     /** 调用 Python 的 /health，验证 Java → Python 方向通 */
     @GetMapping("/agent/health")
     public Result agentHealth() {
@@ -59,9 +62,17 @@ public class InternalOpsController {
         payload.put("skillCode", "probe");
         payload.put("params", Map.of("content", content));
 
-        // CorrelationData 的 id 会出现在 confirm 回调日志里，方便对账
-        RabbitTemplate template = rabbitTemplate;
-        template.convertAndSend(RabbitMqConfig.AI_SKILL_EXCHANGE, "ai.skill.probe", payload,
+
+        String traceId = MDC.get(TraceIdFilter.MDC_KEY);
+        payload.put("traceId", traceId);
+
+        rabbitTemplate.convertAndSend(RabbitMqConfig.AI_SKILL_EXCHANGE, "ai.skill.probe", payload,
+                message -> {
+                    if (traceId != null && !traceId.isEmpty()) {
+                        message.getMessageProperties().setHeader(TraceIdFilter.HEADER, traceId);
+                    }
+                    return message;
+                },
                 new CorrelationData(messageId));
 
         log.info("已发送探针消息, messageId={}, content={}", messageId, content);
@@ -73,5 +84,11 @@ public class InternalOpsController {
     public Result lastResult() {
         AiResultMessage last = aiResultListener.getLastResult();
         return last == null ? Result.fail("还没有收到任何 AI 结果") : Result.ok(last);
+    }
+
+    /** 查看 L1 缓存命中率（验收两级缓存用） */
+    @GetMapping("/cache/stats")
+    public Result cacheStats() {
+        return Result.ok(twoLevelCache.stats());
     }
 }

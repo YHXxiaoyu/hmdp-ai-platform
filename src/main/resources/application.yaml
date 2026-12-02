@@ -60,20 +60,43 @@ order:
   # 延迟队列 TTL：默认 15 分钟；验收时可临时压成 120000（2 分钟）
   delay-ttl-ms: ${ORDER_DELAY_TTL_MS:900000}
 
+# 两级缓存
+cache:
+  l1:
+    # L1（Caffeine）过期时间：5 分钟，比 Redis 短，保证能感知到别处的更新
+    ttl-seconds: ${CACHE_L1_TTL_SECONDS:300}
+    # 每个缓存最多存多少条
+    max-size: ${CACHE_L1_MAX_SIZE:10000}
+
 management:
   endpoints:
     web:
       exposure:
         include: health,info,metrics
+  endpoint:
+    health:
+      # 本地演示方便看 MySQL / Redis / RabbitMQ 各自状态；生产改成 when_authorized
+      show-details: always
   health:
     rabbit:
-      enabled: true   # Phase 1 部署 RabbitMQ 后改为 true
+      enabled: true
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: hmdp-ai-platform
+    description: 黑马点评 AI 智能经营中台
+    version: 1.0.0
 
 springdoc:
   api-docs:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method
 knife4j:
   enable: true
   setting:
