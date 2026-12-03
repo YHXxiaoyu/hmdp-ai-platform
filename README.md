@@ -57,6 +57,7 @@ flowchart LR
 | 秒杀 | Lua 原子预扣 + Redis 发件箱 + RabbitMQ 异步落库、延迟队列超时回补、对账 Job |
 | 缓存 | Caffeine + Redis 两级、布隆过滤器、随机 TTL、分布式锁防击穿 |
 | 商家侧 | 开店 / 改资料 / 营业停业、发布普通券与秒杀券、上下架、预约管理、评价回复、经营看板 |
+| 商家经营台 | Vue 3 + TypeScript 管理台：看板、AI 经营分析、订单核销、券、预约、评价、店铺设置 |
 | 交易闭环 | 支付单 + HMAC 回调验签、订单核销、退款（2→5→6 / 5→2）、库存回补 |
 | 站内信 | 评价回复 / 预约 / 订单事件通知，未读数、已读、全部已读 |
 | 登录 | 手机验证码、密码登录（BCrypt）、注册、修改密码 |
@@ -72,6 +73,7 @@ flowchart LR
 ├── pom.xml                  Java 业务服务（Maven 根）
 ├── src/                     业务代码
 ├── ai-service/              Python AI 服务
+├── frontend-merchant/       商家经营台（Vue 3 + TypeScript + Vite）
 ├── deploy/                  Compose、建库/迁移脚本、压测脚本
 ├── docs/                    架构、数据设计、压测报告、阶段记录
 ├── .github/workflows/       CI
@@ -101,6 +103,11 @@ cd ai-service
 cp .env.example .env
 uv run uvicorn app.main:app --port 8000 \
   --loop app.core.eventloop:selector_loop_factory
+
+# 5. 商家经营台（默认 5173）
+cd frontend-merchant
+npm install
+npm run dev
 ```
 
 ### 方式二：整栈容器（可选）
@@ -121,6 +128,7 @@ docker compose --profile app up -d --build
 | `http://127.0.0.1:8083/actuator/health` | 健康检查（db / redis / rabbit 明细） |
 | `http://127.0.0.1:8000/health` | Python 依赖状态 |
 | `http://127.0.0.1:8000/docs` | FastAPI 自带文档 |
+| `http://localhost:5173` | 商家经营台（演示账号 `13686869696 / 123456`） |
 
 内部接口调试：
 
@@ -153,13 +161,14 @@ curl -H "X-Internal-Token: <INTERNAL_TOKEN>" http://127.0.0.1:8083/internal/v1/s
 | Phase 3 | RAG + 智能客服 + MCP 工具 | ✅ |
 | Phase 4 | 秒杀迁 RabbitMQ（发件箱 + 延迟队列 + 状态机） | ✅ |
 | Phase 5 | 两级缓存、商家侧、工程化与压测 | ✅ |
-| Phase 6 | 站内信、支付回调、订单核销、退款、密码登录/注册 | ✅ |
+| Phase 6 | 站内信、支付回调、订单核销、退款、密码登录/注册、商家经营台 | ✅ |
 
 ## 文档
 
 - [PLAN.md](PLAN.md) — 改造总纲、阶段验收标准
 - [docs/architecture.md](docs/architecture.md) — 架构与链路
 - [docs/data-design.md](docs/data-design.md) — 数据与消息契约
+- [frontend-merchant/README.md](frontend-merchant/README.md) — 商家经营台
 - [docs/benchmark.md](docs/benchmark.md) — 压测报告
 - [docs/upgrade-manifest.md](docs/upgrade-manifest.md) — 升级清单
 - [docs/env-check.md](docs/env-check.md) — 环境核查

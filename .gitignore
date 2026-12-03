@@ -48,3 +48,7 @@ __pycache__/
 
 # 评测脚本的生成结果（每次跑都会变）
 ai-service/evals/last_*.txt
+
+### 前端 ###
+frontend-merchant/node_modules/
+frontend-merchant/dist/
