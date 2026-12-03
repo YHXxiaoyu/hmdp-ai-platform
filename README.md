@@ -58,6 +58,7 @@ flowchart LR
 | 缓存 | Caffeine + Redis 两级、布隆过滤器、随机 TTL、分布式锁防击穿 |
 | 商家侧 | 开店 / 改资料 / 营业停业、发布普通券与秒杀券、上下架、预约管理、评价回复、经营看板 |
 | 商家经营台 | Vue 3 + TypeScript 管理台：看板、AI 经营分析、订单核销、券、预约、评价、店铺设置 |
+| 用户端 H5 | 原点评页面重构：首页、店铺、秒杀、支付、订单、退款、站内信、笔记、AI 客服/摘要/生成 |
 | 交易闭环 | 支付单 + HMAC 回调验签、订单核销、退款（2→5→6 / 5→2）、库存回补 |
 | 站内信 | 评价回复 / 预约 / 订单事件通知，未读数、已读、全部已读 |
 | 登录 | 手机验证码、密码登录（BCrypt）、注册、修改密码 |
@@ -74,6 +75,7 @@ flowchart LR
 ├── src/                     业务代码
 ├── ai-service/              Python AI 服务
 ├── frontend-merchant/       商家经营台（Vue 3 + TypeScript + Vite）
+├── frontend-user/           用户端 H5（原点评页面重构）
 ├── deploy/                  Compose、建库/迁移脚本、压测脚本
 ├── docs/                    架构、数据设计、压测报告、阶段记录
 ├── .github/workflows/       CI
@@ -108,6 +110,11 @@ uv run uvicorn app.main:app --port 8000 \
 cd frontend-merchant
 npm install
 npm run dev
+
+# 6. 用户端 H5（默认 5174）
+cd frontend-user
+npm install
+npm run dev
 ```
 
 ### 方式二：整栈容器（可选）
@@ -129,6 +136,7 @@ docker compose --profile app up -d --build
 | `http://127.0.0.1:8000/health` | Python 依赖状态 |
 | `http://127.0.0.1:8000/docs` | FastAPI 自带文档 |
 | `http://localhost:5173` | 商家经营台（演示账号 `13686869696 / 123456`） |
+| `http://localhost:5174` | 用户端 H5（同一演示账号） |
 
 内部接口调试：
 

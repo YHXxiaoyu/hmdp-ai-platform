@@ -124,8 +124,9 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
             return Result.fail("下单失败，请重试");
         }
 
-        // 到这里「扣库存 + 写发件箱」已经原子完成，投递由 relay 负责
-        return Result.ok(orderId);
+        // 到这里「扣库存 + 写发件箱」已经原子完成，投递由 relay 负责。
+        // 雪花 id 超过 JS 安全整数，必须转成字符串返回，否则前端会拿错订单号。
+        return Result.ok(String.valueOf(orderId));
     }
 
     @Override
