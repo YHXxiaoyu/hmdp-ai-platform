@@ -9,10 +9,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 接口文档配置：一个 OpenAPI 元信息 + 三个分组。
+ * 接口文档配置：一个 OpenAPI 元信息 + 四个分组。
  *
- * 分组的作用：/doc.html 左上角可以切换「用户端 / AI / 内部接口」，
- * 不会把三十多个接口混在一起找。
+ * 分组的作用：/doc.html 左上角可以切换「用户端 / AI / 内部接口 / 商家端」，
+ * 不会把四十多个接口混在一起找。
  *
  * 两个鉴权头只是声明，方便在 Knife4j 里点 Authorize 填值；
  * 真正的校验还是拦截器做的。
@@ -40,14 +40,14 @@ public class OpenApiConfig {
                                 .description("服务间调用密钥，浏览器拿不到")));
     }
 
-    /** 用户端：店铺、券、笔记、订单 */
+    /** 用户端：店铺、券、笔记、订单、站内信、支付 */
     @Bean
     public GroupedOpenApi userApi() {
         return GroupedOpenApi.builder()
                 .group("01-user")
                 .pathsToMatch("/user/**", "/shop/**", "/shop-type/**", "/voucher/**",
                         "/voucher-order/**", "/blog/**", "/blog-comments/**",
-                        "/follow/**", "/upload/**")
+                        "/follow/**", "/upload/**", "/notice/**", "/payment/**")
                 .build();
     }
 
@@ -66,6 +66,15 @@ public class OpenApiConfig {
         return GroupedOpenApi.builder()
                 .group("03-internal")
                 .pathsToMatch("/internal/**")
+                .build();
+    }
+
+    /** 商家端：店铺、券、预约、评价回复、订单核销 */
+    @Bean
+    public GroupedOpenApi merchantApi() {
+        return GroupedOpenApi.builder()
+                .group("04-merchant")
+                .pathsToMatch("/merchant/**")
                 .build();
     }
 }

@@ -37,6 +37,8 @@ public class MvcConfig implements WebMvcConfigurer {
                         "/user/login", "/user/code", "/user/register",
                         "/shop/**", "/blog/hot", "/voucher/**", "/shop-type/**",
                         "/upload/**", "/internal/**",
+                        // 支付渠道回调：没有用户 token，靠 X-Pay-Signature 验签
+                        "/payment/callback",
                         // 修 BUG：Spring 的 /error 转发必须放行，否则 404 会被伪装成 401
                         "/error",
                         "/blog-comments/list/**",

@@ -60,6 +60,11 @@ order:
   # 延迟队列 TTL：默认 15 分钟；验收时可临时压成 120000（2 分钟）
   delay-ttl-ms: ${ORDER_DELAY_TTL_MS:900000}
 
+# 模拟支付渠道
+payment:
+  # HMAC-SHA256 回调签名密钥；生产必须通过 .env 覆盖
+  mock-secret: ${PAYMENT_MOCK_SECRET:dev-only-mock-secret}
+
 # 两级缓存
 cache:
   l1:

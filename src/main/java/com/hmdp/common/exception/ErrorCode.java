@@ -11,7 +11,7 @@ import lombok.Getter;
  *   400~599  通用请求错误
  *   1xxx     用户
  *   2xxx     店铺
- *   3xxx     交易（券 / 订单）
+ *   3xxx     交易（券 / 订单 / 支付）
  *   4xxx     AI
  */
 @Getter
@@ -42,6 +42,9 @@ public enum ErrorCode {
     ORDER_NOT_FOUND(3004, "订单不存在"),
     ORDER_STATUS_INVALID(3005, "订单状态不允许该操作"),
     ORDER_NO_PERMISSION(3006, "无权查看该订单"),
+    PAYMENT_NOT_FOUND(3007, "支付单不存在"),
+    PAYMENT_SIGNATURE_INVALID(3008, "支付回调签名校验失败"),
+    PAYMENT_AMOUNT_MISMATCH(3009, "回调金额与支付单不一致"),
 
     AI_SERVICE_UNAVAILABLE(4001, "AI 服务暂不可用");
 

@@ -8,13 +8,16 @@ import com.hmdp.common.exception.BizException;
 import com.hmdp.common.exception.ErrorCode;
 import com.hmdp.domain.dto.BookingCreateDTO;
 import com.hmdp.domain.dto.UserDTO;
+import com.hmdp.domain.po.Notice;
 import com.hmdp.domain.po.Shop;
 import com.hmdp.domain.po.ShopBooking;
 import com.hmdp.mapper.ShopBookingMapper;
+import com.hmdp.service.INoticeService;
 import com.hmdp.service.IShopBookingService;
 import com.hmdp.service.IShopService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -31,7 +34,11 @@ public class ShopBookingServiceImpl extends ServiceImpl<ShopBookingMapper, ShopB
     @Resource
     private IShopService shopService;
 
+    @Resource
+    private INoticeService noticeService;
+
     @Override
+    @Transactional
     public Result create(BookingCreateDTO dto) {
         UserDTO user = UserHolder.getUser();
         if (user == null) {
@@ -70,6 +77,17 @@ public class ShopBookingServiceImpl extends ServiceImpl<ShopBookingMapper, ShopB
                 .setRemark(dto.getRemark())
                 .setStatus(ShopBooking.STATUS_PENDING);
         save(booking);
+
+        // 通知店主有新预约；店铺没有 owner_id 时 notify 内部会跳过
+        String who = user.getNickName() == null ? "用户" : user.getNickName();
+        noticeService.notify(
+                shop.getOwnerId(),
+                Notice.TYPE_BOOKING,
+                "有新的预约",
+                who + " 预约了 " + dto.getBookingDate() + " " + dto.getTimeSlot()
+                        + "，" + dto.getPeople() + " 人，联系电话 " + dto.getContactPhone(),
+                "booking", booking.getId(), dto.getShopId());
+
         return Result.ok(booking.getId());
     }
 
@@ -89,6 +107,7 @@ public class ShopBookingServiceImpl extends ServiceImpl<ShopBookingMapper, ShopB
     }
 
     @Override
+    @Transactional
     public Result cancel(Long bookingId) {
         UserDTO user = UserHolder.getUser();
         if (user == null) {
@@ -109,6 +128,19 @@ public class ShopBookingServiceImpl extends ServiceImpl<ShopBookingMapper, ShopB
         if (!updated) {
             throw new BizException(ErrorCode.ORDER_STATUS_INVALID, "这个预约已经不能取消了");
         }
+
+        // 告诉店主这单被取消了，免得白准备
+        Shop shop = shopService.getById(booking.getShopId());
+        if (shop != null) {
+            noticeService.notify(
+                    shop.getOwnerId(),
+                    Notice.TYPE_BOOKING,
+                    "用户取消了预约",
+                    "用户取消了 " + booking.getBookingDate() + " "
+                            + booking.getTimeSlot() + " 的预约。",
+                    "booking", bookingId, booking.getShopId());
+        }
+
         return Result.ok();
     }
 
@@ -125,6 +157,7 @@ public class ShopBookingServiceImpl extends ServiceImpl<ShopBookingMapper, ShopB
     }
 
     @Override
+    @Transactional
     public Result updateStatus(Long shopId, Long bookingId, Integer status) {
         if (status == null) {
             throw new BizException(ErrorCode.BAD_REQUEST, "status 不能为空");
@@ -156,6 +189,24 @@ public class ShopBookingServiceImpl extends ServiceImpl<ShopBookingMapper, ShopB
         if (!updated) {
             throw new BizException(ErrorCode.CONFLICT, "预约状态已变化，请刷新后重试");
         }
+
+        // 状态变了就通知预约人，三种结果各写各的话术
+        String when = booking.getBookingDate() + " " + booking.getTimeSlot();
+        String people = booking.getPeople() + " 人";
+        if (status == ShopBooking.STATUS_CONFIRMED) {
+            noticeService.notify(booking.getUserId(), Notice.TYPE_BOOKING, "预约已确认",
+                    "你预约的 " + when + "（" + people + "）已确认，请按时到店。",
+                    "booking", bookingId, shopId);
+        } else if (status == ShopBooking.STATUS_REJECTED) {
+            noticeService.notify(booking.getUserId(), Notice.TYPE_BOOKING, "预约未通过",
+                    "很抱歉，商家无法接待你 " + when + "（" + people + "）的预约，请改约其他时段。",
+                    "booking", bookingId, shopId);
+        } else if (status == ShopBooking.STATUS_COMPLETED) {
+            noticeService.notify(booking.getUserId(), Notice.TYPE_BOOKING, "预约已完成",
+                    "你在 " + when + " 的预约已完成，欢迎发布到店评价。",
+                    "booking", bookingId, shopId);
+        }
+
         return Result.ok();
     }
 

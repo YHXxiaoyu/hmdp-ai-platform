@@ -10,7 +10,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -27,18 +29,16 @@ public class VoucherOrderController {
         return voucherOrderService.seckillVoucher(voucherId);
     }
 
-    /**
-     * 支付（演示状态机用）。
-     * 真实业务应该接支付回调，这里为了能演示「支付后超时任务不生效」简化成直接改状态。
-     */
-    @PostMapping("pay/{orderId}")
-    public Result pay(@PathVariable("orderId") Long orderId) {
-        UserDTO user = UserHolder.getUser();
-        if (user == null) {
-            return Result.fail("请先登录");
-        }
-        boolean ok = voucherOrderService.payOrder(orderId, user.getId());
-        return ok ? Result.ok() : Result.fail("订单不存在或状态不允许支付");
+    /** 我的订单：按时间倒序，带券标题 */
+    @GetMapping("/mine")
+    public Result mine(@RequestParam(value = "current", defaultValue = "1") Integer current) {
+        return voucherOrderService.myOrders(current);
+    }
+
+    /** 申请退款：只有已支付且未核销的订单可以申请 */
+    @PutMapping("{orderId}/refund")
+    public Result refund(@PathVariable("orderId") Long orderId) {
+        return voucherOrderService.applyRefund(orderId);
     }
 
     /** 查订单详情（只能查自己的） */

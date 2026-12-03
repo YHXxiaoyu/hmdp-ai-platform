@@ -1,6 +1,7 @@
 package com.hmdp.domain.po;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -12,7 +13,7 @@ import java.time.LocalDateTime;
 
 /**
  * <p>
- * 
+ *
  * </p>
  *
  * @author 虎哥
@@ -80,5 +81,7 @@ public class VoucherOrder implements Serializable {
      */
     private LocalDateTime updateTime;
 
-
+    /** 展示用：券标题，不落库 */
+    @TableField(exist = false)
+    private String voucherTitle;
 }

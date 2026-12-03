@@ -12,15 +12,18 @@ import com.hmdp.domain.dto.ReplyUpdateDTO;
 import com.hmdp.domain.dto.UserDTO;
 import com.hmdp.domain.po.Blog;
 import com.hmdp.domain.po.BlogComments;
+import com.hmdp.domain.po.Notice;
 import com.hmdp.domain.po.ShopReply;
 import com.hmdp.domain.po.User;
 import com.hmdp.mapper.BlogCommentsMapper;
 import com.hmdp.mapper.BlogMapper;
 import com.hmdp.mapper.ShopReplyMapper;
+import com.hmdp.service.INoticeService;
 import com.hmdp.service.IShopReplyService;
 import com.hmdp.service.IUserService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.List;
@@ -43,6 +46,9 @@ public class ShopReplyServiceImpl extends ServiceImpl<ShopReplyMapper, ShopReply
 
     @Resource
     private IUserService userService;
+
+    @Resource
+    private INoticeService noticeService;
 
     @Override
     public Result pendingComments(Long shopId, Integer current) {
@@ -75,6 +81,7 @@ public class ShopReplyServiceImpl extends ServiceImpl<ShopReplyMapper, ShopReply
     }
 
     @Override
+    @Transactional
     public Result reply(Long shopId, ReplyCreateDTO dto) {
         UserDTO user = UserHolder.getUser();
         if (user == null) {
@@ -102,6 +109,16 @@ public class ShopReplyServiceImpl extends ServiceImpl<ShopReplyMapper, ShopReply
                 .setMerchantId(user.getId())
                 .setContent(dto.getContent());
         save(reply);
+
+        // 和回复在同一个事务里写通知：回复失败就不该有通知
+        noticeService.notify(
+                comment.getUserId(),
+                Notice.TYPE_REPLY,
+                "商家回复了你的评价",
+                "你的评价「" + ellipsis(comment.getContent(), 30) + "」收到了商家回复："
+                        + ellipsis(dto.getContent(), 100),
+                "reply", reply.getId(), shopId);
+
         return Result.ok(reply.getId());
     }
 
@@ -137,6 +154,7 @@ public class ShopReplyServiceImpl extends ServiceImpl<ShopReplyMapper, ShopReply
         removeById(replyId);
         return Result.ok();
     }
+
     /** 本店所有探店笔记的 id */
     private List<Long> blogIdsOfShop(Long shopId) {
         return blogMapper.selectList(Wrappers.<Blog>lambdaQuery()
@@ -173,5 +191,13 @@ public class ShopReplyServiceImpl extends ServiceImpl<ShopReplyMapper, ShopReply
         for (ShopReply reply : replies) {
             reply.setCommentContent(contentMap.get(reply.getCommentId()));
         }
+    }
+
+    /** 站内信正文有长度上限，截断后再拼进去 */
+    private String ellipsis(String text, int max) {
+        if (text == null) {
+            return "";
+        }
+        return text.length() <= max ? text : text.substring(0, max) + "…";
     }
 }

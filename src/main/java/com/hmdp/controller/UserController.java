@@ -4,6 +4,8 @@ import cn.hutool.core.bean.BeanUtil;
 import com.hmdp.common.Result;
 import com.hmdp.common.context.UserHolder;
 import com.hmdp.domain.dto.LoginFormDTO;
+import com.hmdp.domain.dto.PasswordUpdateDTO;
+import com.hmdp.domain.dto.RegisterFormDTO;
 import com.hmdp.domain.dto.UserDTO;
 import com.hmdp.domain.po.User;
 import com.hmdp.domain.po.UserInfo;
@@ -18,6 +20,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -48,13 +51,27 @@ public class UserController {
     }
 
     /**
-     * 登录功能
-     *
-     * @param loginForm 登录参数，包含手机号、验证码；或者手机号、密码
+     * 登录：手机号 + 验证码，或手机号 + 密码
      */
     @PostMapping("/login")
     public Result login(@Valid @RequestBody LoginFormDTO loginForm, HttpSession session) {
         return userService.login(loginForm, session);
+    }
+
+    /**
+     * 注册：手机号 + 验证码 + 密码，成功后直接返回 token
+     */
+    @PostMapping("/register")
+    public Result register(@Valid @RequestBody RegisterFormDTO dto) {
+        return userService.register(dto);
+    }
+
+    /**
+     * 设置 / 修改密码（需要登录）
+     */
+    @PutMapping("/password")
+    public Result updatePassword(@Valid @RequestBody PasswordUpdateDTO dto) {
+        return userService.updatePassword(dto);
     }
 
     /**

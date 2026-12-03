@@ -5,23 +5,27 @@ import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.hmdp.domain.dto.LoginFormDTO;
 import com.hmdp.common.Result;
+import com.hmdp.common.context.UserHolder;
+import com.hmdp.common.exception.BizException;
+import com.hmdp.common.exception.ErrorCode;
+import com.hmdp.domain.dto.LoginFormDTO;
+import com.hmdp.domain.dto.PasswordUpdateDTO;
+import com.hmdp.domain.dto.RegisterFormDTO;
 import com.hmdp.domain.dto.UserDTO;
 import com.hmdp.domain.po.User;
 import com.hmdp.mapper.UserMapper;
 import com.hmdp.service.IUserService;
+import com.hmdp.utils.PasswordEncoder;
 import com.hmdp.utils.RegexUtils;
-import com.hmdp.common.context.UserHolder;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpSession;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.data.redis.connection.BitFieldSubCommands;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpSession;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -43,6 +47,7 @@ import static com.hmdp.common.constant.RedisConstants.*;
 @Service
 @Slf4j
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IUserService {
+
     @Resource
     private StringRedisTemplate stringRedisTemplate;
 
@@ -51,20 +56,22 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
      */
     @Override
     public Result sendCode(String phone, HttpSession session) {
-
         if (RegexUtils.isPhoneInvalid(phone)) {
             return Result.fail("手机号格式无效");
         }
         String code = RandomUtil.randomNumbers(6);
-        stringRedisTemplate.opsForValue().set(LOGIN_CODE_KEY + phone, code,LOGIN_CODE_TTL, TimeUnit.MINUTES);
+        stringRedisTemplate.opsForValue()
+                .set(LOGIN_CODE_KEY + phone, code, LOGIN_CODE_TTL, TimeUnit.MINUTES);
 
-        log.debug("发送验证码成功，验证码：{}",code);
+        log.debug("发送验证码成功，验证码：{}", code);
         return Result.ok();
     }
 
     /**
-     * 登录功能
-     * @param loginForm 登录参数，包含手机号、验证码；或者手机号、密码
+     * 登录功能：手机号 + 验证码，或手机号 + 密码。
+     *
+     * 两条路最后都调用 issueToken()，签出来的 token 完全一样，
+     * 后续接口不需要区分用户是用哪种方式登录的。
      */
     @Override
     public Result login(LoginFormDTO loginForm, HttpSession session) {
@@ -72,29 +79,82 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         if (RegexUtils.isPhoneInvalid(loginForm.getPhone())) {
             return Result.fail("手机号格式无效");
         }
-        // 2. 验证验证码
-       String cacheCode = stringRedisTemplate.opsForValue().get(LOGIN_CODE_KEY + loginForm.getPhone());
-        if (cacheCode == null || !cacheCode.equals(loginForm.getCode())) {
+
+        User user = query().eq("phone", loginForm.getPhone()).one();
+
+        if (StrUtil.isNotBlank(loginForm.getPassword())) {
+            // 2a. 密码登录。
+            // 用户不存在、没设置过密码、密码错误，统一返回同一句话，
+            // 避免别人用「用户不存在 vs 密码错误」来枚举手机号
+            if (user == null
+                    || StrUtil.isBlank(user.getPassword())
+                    || !PasswordEncoder.matches(user.getPassword(), loginForm.getPassword())) {
+                return Result.fail("手机号或密码错误");
+            }
+        } else {
+            // 2b. 验证码登录
+            String cacheCode = stringRedisTemplate.opsForValue()
+                    .get(LOGIN_CODE_KEY + loginForm.getPhone());
+            if (cacheCode == null || !cacheCode.equals(loginForm.getCode())) {
+                return Result.fail("验证码错误");
+            }
+            // 验证码一次性使用：登录成功立刻删掉，防止同一条码被反复用
+            stringRedisTemplate.delete(LOGIN_CODE_KEY + loginForm.getPhone());
+
+            // 不存在则创建用户（登录即注册）
+            if (user == null) {
+                user = createUserWithPhone(loginForm.getPhone());
+            }
+        }
+
+        // 3. 签发 token
+        return issueToken(user);
+    }
+
+    /**
+     * 注册：手机号 + 验证码 + 密码。
+     *
+     * 和验证码登录的区别：
+     * - 必须设置密码
+     * - 已有密码的账号直接拒绝，让用户去登录
+     * - 老用户（验证码登录时自动创建、密码为空）允许补设密码
+     */
+    @Override
+    public Result register(RegisterFormDTO dto) {
+        // 1. 验证码和登录共用同一个 key
+        String cacheCode = stringRedisTemplate.opsForValue()
+                .get(LOGIN_CODE_KEY + dto.getPhone());
+        if (cacheCode == null || !cacheCode.equals(dto.getCode())) {
             return Result.fail("验证码错误");
         }
-        // 3. 查询用户
-        User user = query().eq("phone", loginForm.getPhone()).one();
-        // 4. 不存在则创建用户
-        if (user == null) {
-            user = createUserWithPhone(loginForm.getPhone());
+        // 一次性使用
+        stringRedisTemplate.delete(LOGIN_CODE_KEY + dto.getPhone());
+
+        User user = query().eq("phone", dto.getPhone()).one();
+
+        // 2. 已经设置过密码的账号不允许重复注册
+        if (user != null && StrUtil.isNotBlank(user.getPassword())) {
+            return Result.fail(ErrorCode.USER_ALREADY_EXISTS.getCode(),
+                    "手机号已注册，请直接登录");
         }
-        String token = UUID.randomUUID().toString();
-        UserDTO userDTO = new UserDTO();
-        BeanUtils.copyProperties(user, userDTO);
-        Map<String, Object> userMap = BeanUtil.beanToMap(userDTO,new HashMap<>(), CopyOptions.create().setIgnoreNullValue(true).setFieldValueEditor((fieldName, fieldValue) ->fieldValue.toString()));
 
+        if (user == null) {
+            // 3a. 全新用户：建号 + 密码入库
+            user = new User();
+            user.setPhone(dto.getPhone());
+            user.setNickName("用户" + dto.getPhone());
+            user.setPassword(PasswordEncoder.encode(dto.getPassword()));
+            save(user);
+        } else {
+            // 3b. 老用户（登录即注册留下的空密码）：验证码已证明手机号归属，
+            //     允许直接补设密码
+            update().set("password", PasswordEncoder.encode(dto.getPassword()))
+                    .eq("id", user.getId())
+                    .update();
+        }
 
-        stringRedisTemplate.opsForHash().putAll(LOGIN_USER_KEY+ token, userMap);
-        stringRedisTemplate.expire(LOGIN_USER_KEY+ token, LOGIN_USER_TTL, TimeUnit.MINUTES);
-        // 5. 登录成功，返回用户信息
-
-        return Result.ok(token);
-
+        // 4. 注册成功直接登录
+        return issueToken(getById(user.getId()));
     }
 
     /**
@@ -108,9 +168,35 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         return Result.ok();
     }
 
+    @Override
+    public Result updatePassword(PasswordUpdateDTO dto) {
+        UserDTO current = UserHolder.getUser();
+        if (current == null) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
+
+        User user = getById(current.getId());
+        if (user == null) {
+            throw new BizException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        // 已经设置过密码的，必须先验证原密码；
+        // 第一次设置（password 为空）直接放行
+        if (StrUtil.isNotBlank(user.getPassword())) {
+            if (StrUtil.isBlank(dto.getOldPassword())
+                    || !PasswordEncoder.matches(user.getPassword(), dto.getOldPassword())) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "原密码不正确");
+            }
+        }
+
+        update().set("password", PasswordEncoder.encode(dto.getNewPassword()))
+                .eq("id", user.getId())
+                .update();
+        return Result.ok();
+    }
+
     /**
      * 签到功能
-     * @return 无
      */
     @Override
     public Result sign() {
@@ -125,7 +211,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     /**
      * 签到天数
-     * @return
      */
     @Override
     public Result signCount() {
@@ -147,19 +232,33 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         }
         Long num = result.get(0);
         int count = 0;
-        if(num == 0 || num ==null){
+        if (num == 0 || num == null) {
             return Result.ok(0);
         }
         // 计算连续签到天数，从右向左数，第一个0的位置，即为连续签到天数
-        while(true){
-            if((num&1) == 0){
+        while (true) {
+            if ((num & 1) == 0) {
                 break;
-            }else{
+            } else {
                 count++;
             }
             num >>>= 1;
         }
         return Result.ok(count);
+    }
+
+    /** 登录和注册共用：把用户信息写进 Redis，返回 token */
+    private Result issueToken(User user) {
+        String token = UUID.randomUUID().toString();
+        UserDTO userDTO = new UserDTO();
+        BeanUtils.copyProperties(user, userDTO);
+        Map<String, Object> userMap = BeanUtil.beanToMap(userDTO, new HashMap<>(),
+                CopyOptions.create().setIgnoreNullValue(true)
+                        .setFieldValueEditor((fieldName, fieldValue) -> fieldValue.toString()));
+
+        stringRedisTemplate.opsForHash().putAll(LOGIN_USER_KEY + token, userMap);
+        stringRedisTemplate.expire(LOGIN_USER_KEY + token, LOGIN_USER_TTL, TimeUnit.MINUTES);
+        return Result.ok(token);
     }
 
     private User createUserWithPhone(String phone) {
