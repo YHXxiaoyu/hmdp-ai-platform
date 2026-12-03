@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.stats.CacheStats;
+import com.hmdp.common.constant.RedisConstants;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
@@ -33,6 +34,8 @@ import java.util.function.Supplier;
  * - 空值标记：数据库查不到时写 "__NULL__"，防止恶意 id 反复穿透
  * - 随机 TTL：基础时长 + 0~20% 抖动，避免大批 key 同时过期造成雪崩
  * - 分布式锁：同一个 key 只放一个线程查库，其余线程拿不到锁就再读一次 L2
+ * - 多实例失效：本实例清 L1 + L2 后，通过 Redis 发布订阅通知其他实例清 L1，
+ *   否则别的实例要等 L1 自然过期（默认 5 分钟）才能看到新数据
  *
  * 使用约定：prefix 以冒号结尾（如 "cache:shop:"），最终 Redis key = prefix + key。
  */
@@ -71,6 +74,10 @@ public class TwoLevelCache {
     @Value("${cache.l1.max-size:10000}")
     private long l1MaxSize;
 
+    /** 是否通过 Redis 发布订阅广播 L1 失效；单机调试可关掉 */
+    @Value("${cache.l1.broadcast-enabled:true}")
+    private boolean broadcastEnabled;
+
     /** 每个业务缓存一个独立的 Caffeine 实例，命中率可以分开统计 */
     private final Map<String, Cache<String, Object>> localCaches = new ConcurrentHashMap<>();
 
@@ -95,15 +102,23 @@ public class TwoLevelCache {
     }
 
     /**
-     * 写操作之后调用：同时清掉 L1 和 L2。
-     * 其他实例的 L1 没法立刻通知，最多等 5 分钟自然过期（后续可加 Redis 发布订阅解决）。
+     * 写操作之后调用：清本实例 L1、删 L2，再广播给其他实例清 L1。
      */
     public void evict(String prefix, String key) {
+        evictLocal(prefix, key);
+        stringRedisTemplate.delete(prefix + key);
+        publishEvict(prefix, key);
+    }
+
+    /**
+     * 只清本实例的 L1。
+     * 给广播订阅者调用，不能在这里再次发布，否则会无限循环。
+     */
+    public void evictLocal(String prefix, String key) {
         Cache<String, Object> l1 = localCaches.get(prefix);
         if (l1 != null) {
             l1.invalidate(key);
         }
-        stringRedisTemplate.delete(prefix + key);
     }
 
     /** 给运维接口用：看每个缓存的 L1 命中率 */
@@ -229,6 +244,22 @@ public class TwoLevelCache {
         } catch (Exception e) {
             log.error("写 L2 缓存失败，回滚 L1: key={}", redisKey, e);
             l1.invalidate(key);
+        }
+    }
+
+    /** 广播失效消息：其他实例收到后只清 L1，不再继续广播 */
+    private void publishEvict(String prefix, String key) {
+        if (!broadcastEnabled) {
+            return;
+        }
+        try {
+            String body = objectMapper.writeValueAsString(
+                    Map.of("prefix", prefix, "key", key));
+            stringRedisTemplate.convertAndSend(RedisConstants.CACHE_EVICT_TOPIC, body);
+        } catch (Exception e) {
+            // 广播失败不能让业务失败：本实例和 L2 已经清理，
+            // 其他实例最坏情况是等 L1 自然过期
+            log.warn("缓存失效广播失败: {}{}", prefix, key, e);
         }
     }
 

@@ -2,6 +2,7 @@ package com.hmdp.controller.merchant;
 
 import com.hmdp.common.Result;
 import com.hmdp.domain.po.Shop;
+import com.hmdp.service.IShopAnalysisService;
 import com.hmdp.service.IShopBookingService;
 import com.hmdp.service.IShopReplyService;
 import com.hmdp.service.IShopService;
@@ -21,7 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 商家侧：店铺管理 + 经营看板。
+ * 商家侧：店铺管理 + 经营看板 + AI 经营分析。
  */
 @RestController
 @RequestMapping("/merchant/shop")
@@ -41,6 +42,9 @@ public class MerchantShopController {
 
     @Resource
     private IVoucherService voucherService;
+
+    @Resource
+    private IShopAnalysisService analysisService;
 
     /** 我经营的店铺列表（包含停业的） */
     @GetMapping("/mine")
@@ -93,5 +97,15 @@ public class MerchantShopController {
         stats.put("pendingReplies", replyService.countPending(shopId));
         stats.put("activeVouchers", voucherService.countActive(shopId));
         return Result.ok(stats);
+    }
+
+    /**
+     * AI 经营分析：Java 汇总数据，Python 调模型生成诊断。
+     * 模型不可用时返回降级文案，不阻塞商家使用。
+     */
+    @GetMapping("/{shopId}/analysis")
+    public Result analysis(@PathVariable("shopId") Long shopId) {
+        merchantGuard.requireOwnShop(shopId);
+        return analysisService.analyze(shopId);
     }
 }

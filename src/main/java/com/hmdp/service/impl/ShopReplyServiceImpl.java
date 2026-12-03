@@ -136,6 +136,20 @@ public class ShopReplyServiceImpl extends ServiceImpl<ShopReplyMapper, ShopReply
     }
 
     @Override
+    public List<BlogComments> recentComments(Long shopId, int limit) {
+        List<Long> blogIds = blogIdsOfShop(shopId);
+        if (blogIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        int size = Math.max(1, Math.min(limit, 50));
+        return blogCommentsMapper.selectList(Wrappers.<BlogComments>lambdaQuery()
+                .in(BlogComments::getBlogId, blogIds)
+                .eq(BlogComments::getStatus, false)
+                .orderByDesc(BlogComments::getCreateTime)
+                .last("LIMIT " + size));
+    }
+
+    @Override
     public Result updateReply(Long shopId, Long replyId, ReplyUpdateDTO dto) {
         ShopReply reply = getById(replyId);
         if (reply == null || !shopId.equals(reply.getShopId())) {

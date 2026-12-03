@@ -1,49 +1,60 @@
 package com.hmdp.controller;
 
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
 import com.hmdp.common.Result;
+import com.hmdp.service.storage.FileStorage;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.Set;
-import java.util.UUID;
 
+/**
+ * 图片上传。
+ *
+ * 存储位置由 storage.type 决定，Controller 不关心是本地还是 OSS。
+ */
 @Slf4j
 @RestController
 @RequestMapping("upload")
 public class UploadController {
 
-    /** 上传根目录，来自配置 IMAGE_UPLOAD_DIR；默认值兼容原开发环境 */
-    @Value("${IMAGE_UPLOAD_DIR:D:/nginx-hmdp/html/hmdp/imgs/}")
-    private String imageUploadDir;
-
     /** 只允许图片后缀，防止上传脚本或可执行文件 */
-    private static final Set<String> ALLOWED_SUFFIX = Set.of("jpg", "jpeg", "png", "gif", "webp");
+    private static final Set<String> ALLOWED_SUFFIX =
+            Set.of("jpg", "jpeg", "png", "gif", "webp");
+
+    /** 单张图片上限 5MB */
+    private static final long MAX_SIZE_BYTES = 5L * 1024 * 1024;
+
+    @Resource
+    private FileStorage fileStorage;
 
     @PostMapping("blog")
     public Result uploadImage(@RequestParam("file") MultipartFile image) {
+        if (image == null || image.isEmpty()) {
+            return Result.fail("请选择要上传的图片");
+        }
+        if (image.getSize() > MAX_SIZE_BYTES) {
+            return Result.fail("图片不能超过 5MB");
+        }
+
+        String originalFilename = image.getOriginalFilename();
+        String suffix = StrUtil.subAfter(originalFilename, ".", true);
+        if (StrUtil.isBlank(suffix) || !ALLOWED_SUFFIX.contains(suffix.toLowerCase())) {
+            return Result.fail("只支持 jpg/jpeg/png/gif/webp 图片");
+        }
+
         try {
-            // 获取原始文件名称
-            String originalFilename = image.getOriginalFilename();
-            // 校验后缀并生成新文件名；不合法返回 null
-            String fileName = createNewFileName(originalFilename);
-            if (fileName == null) {
-                return Result.fail("只支持 jpg/jpeg/png/gif/webp 图片");
-            }
-            // 确保根目录存在
-            File root = new File(imageUploadDir);
-            if (!root.exists() && !root.mkdirs()) {
-                return Result.fail("上传目录创建失败");
-            }
-            // 保存文件
-            image.transferTo(new File(root, fileName));
-            log.debug("文件上传成功，{}", fileName);
-            return Result.ok(fileName);
+            String path = fileStorage.store(
+                    image.getBytes(), originalFilename, image.getContentType());
+            log.debug("文件上传成功，{}", path);
+            return Result.ok(path);
         } catch (IOException e) {
             throw new RuntimeException("文件上传失败", e);
         }
@@ -51,39 +62,7 @@ public class UploadController {
 
     @GetMapping("/blog/delete")
     public Result deleteBlogImg(@RequestParam("name") String filename) {
-        File base = new File(imageUploadDir);
-        File file = new File(base, filename);
-        try {
-            String basePath = base.getCanonicalPath();
-            String filePath = file.getCanonicalPath();
-            // 防止 ../../ 之类的路径穿越，只允许删除上传目录内的文件
-            if (!filePath.startsWith(basePath + File.separator) || !file.exists() || file.isDirectory()) {
-                return Result.fail("错误的文件名称");
-            }
-        } catch (IOException e) {
-            return Result.fail("错误的文件名称");
-        }
-        FileUtil.del(file);
+        fileStorage.delete(filename);
         return Result.ok();
-    }
-
-    private String createNewFileName(String originalFilename) {
-        // 获取并校验后缀
-        String suffix = StrUtil.subAfter(originalFilename, ".", true);
-        if (StrUtil.isBlank(suffix) || !ALLOWED_SUFFIX.contains(suffix.toLowerCase())) {
-            return null;
-        }
-        // 生成目录
-        String name = UUID.randomUUID().toString();
-        int hash = name.hashCode();
-        int d1 = hash & 0xF;
-        int d2 = (hash >> 4) & 0xF;
-        // 判断目录是否存在
-        File dir = new File(imageUploadDir, StrUtil.format("/blogs/{}/{}", d1, d2));
-        if (!dir.exists()) {
-            dir.mkdirs();
-        }
-        // 生成文件名
-        return StrUtil.format("/blogs/{}/{}/{}.{}", d1, d2, name, suffix);
     }
 }

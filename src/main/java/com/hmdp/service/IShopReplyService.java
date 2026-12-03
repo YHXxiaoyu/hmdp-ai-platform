@@ -4,7 +4,10 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.hmdp.common.Result;
 import com.hmdp.domain.dto.ReplyCreateDTO;
 import com.hmdp.domain.dto.ReplyUpdateDTO;
+import com.hmdp.domain.po.BlogComments;
 import com.hmdp.domain.po.ShopReply;
+
+import java.util.List;
 
 public interface IShopReplyService extends IService<ShopReply> {
 
@@ -19,6 +22,9 @@ public interface IShopReplyService extends IService<ShopReply> {
 
     /** 待回复评价数（经营看板用） */
     long countPending(Long shopId);
+
+    /** 最近评价（经营分析用），最多 limit 条 */
+    List<BlogComments> recentComments(Long shopId, int limit);
 
     /** 修改已发出的回复 */
     Result updateReply(Long shopId, Long replyId, ReplyUpdateDTO dto);

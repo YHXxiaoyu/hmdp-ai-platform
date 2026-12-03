@@ -11,6 +11,8 @@ public class RedisConstants {
 
     public static final Long CACHE_SHOP_TTL = 30L;
     public static final String CACHE_SHOP_KEY = "cache:shop:";
+    /** 多实例 L1 失效广播频道 */
+    public static final String CACHE_EVICT_TOPIC = "cache:evict";
 
     public static final String LOCK_SHOP_KEY = "lock:shop:";
     public static final Long LOCK_SHOP_TTL = 10L;

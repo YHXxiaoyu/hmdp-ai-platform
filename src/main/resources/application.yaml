@@ -68,11 +68,10 @@ payment:
 # 两级缓存
 cache:
   l1:
-    # L1（Caffeine）过期时间：5 分钟，比 Redis 短，保证能感知到别处的更新
     ttl-seconds: ${CACHE_L1_TTL_SECONDS:300}
-    # 每个缓存最多存多少条
     max-size: ${CACHE_L1_MAX_SIZE:10000}
-
+    # 多实例部署时开启：写操作后通过 Redis 发布订阅清其他实例的 L1
+    broadcast-enabled: ${CACHE_L1_BROADCAST_ENABLED:true}
 management:
   endpoints:
     web:
@@ -88,7 +87,21 @@ management:
   info:
     env:
       enabled: true
-
+# 文件存储
+storage:
+  # local：存 IMAGE_UPLOAD_DIR（nginx 目录）；oss：存阿里云 OSS
+  type: ${STORAGE_TYPE:local}
+  oss:
+    endpoint: ${OSS_ENDPOINT:}
+    bucket: ${OSS_BUCKET:}
+    access-key-id: ${OSS_ACCESS_KEY_ID:}
+    access-key-secret: ${OSS_ACCESS_KEY_SECRET:}
+    # 自定义访问域名（CDN / bucket 域名）；不填则按 bucket.endpoint 拼
+    public-base-url: ${OSS_PUBLIC_BASE_URL:}
+    # 多个项目共用一个 bucket 时用前缀隔离
+    key-prefix: ${OSS_KEY_PREFIX:hmdp/}
+    # 上传后把对象设为公共读；bucket 私有也能单对象公开
+    public-read: ${OSS_PUBLIC_READ:true}
 info:
   app:
     name: hmdp-ai-platform
