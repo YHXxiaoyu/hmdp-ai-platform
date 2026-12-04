@@ -77,7 +77,7 @@ flowchart LR
 ├── src/                     业务代码
 ├── ai-service/              Python AI 服务
 ├── frontend-merchant/       商家经营台（Vue 3 + TypeScript + Vite）
-├── frontend-user/           用户端 H5（原点评页面重构）
+├── frontend-user/           用户端 H5（移动端点评风格）
 ├── deploy/                  Compose、建库/迁移脚本、压测脚本
 ├── docs/                    架构、数据设计、压测报告、阶段记录
 ├── .github/workflows/       CI
@@ -188,18 +188,6 @@ curl -H "X-Internal-Token: <INTERNAL_TOKEN>" http://127.0.0.1:8083/internal/v1/s
 | 秒杀 200 并发抢 126 库存 | 126 成功、0 超卖、0 异常 |
 
 完整方法、P50/P95/P99 与局限见 [docs/benchmark.md](docs/benchmark.md)。
-
-## 阶段进度
-
-| 阶段 | 内容 | 状态 |
-|---|---|---|
-| Phase 0 | 升级 Java 21 / Boot 3.5，修复原项目缺陷 | ✅ |
-| Phase 1 | 双栈地基：内部接口、RabbitMQ、Python 骨架 | ✅ |
-| Phase 2 | AI 技能中心（同步摘要 / 异步生成） | ✅ |
-| Phase 3 | RAG + 智能客服 + MCP 工具 | ✅ |
-| Phase 4 | 秒杀迁 RabbitMQ（发件箱 + 延迟队列 + 状态机） | ✅ |
-| Phase 5 | 两级缓存、商家侧、工程化与压测 | ✅ |
-| Phase 6 | 站内信、支付回调、订单核销、退款、密码登录/注册、商家经营台 | ✅ |
 
 ## 文档
 
