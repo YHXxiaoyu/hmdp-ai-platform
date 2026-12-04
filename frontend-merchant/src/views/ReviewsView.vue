@@ -19,8 +19,16 @@
         <el-table-column label="评价时间" width="170">
           <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="110" fixed="right">
+        <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
+            <el-button
+              class="ai-draft-btn"
+              size="small"
+              :loading="draftingId === row.id"
+              @click="aiDraft(row)"
+            >
+              AI 回复
+            </el-button>
             <el-button type="primary" size="small" @click="openReply(row)">回复</el-button>
           </template>
         </el-table-column>
@@ -84,6 +92,7 @@ const content = ref('')
 const editingComment = ref('')
 const editingCommentId = ref<number | null>(null)
 const editingReplyId = ref<number | null>(null)
+const draftingId = ref<number | null>(null)
 
 function formatTime(value?: string) {
   return value ? value.replace('T', ' ').slice(0, 19) : '-'
@@ -120,6 +129,24 @@ function openReply(row: Comment) {
   editingComment.value = row.content
   content.value = ''
   dialogVisible.value = true
+}
+
+/** 让 AI 先生成草稿，商家在弹窗里改完再保存 */
+async function aiDraft(row: Comment) {
+  if (!shop.value) return
+  openReply(row)
+  draftingId.value = row.id
+  try {
+    const res = await merchantApi.aiReplyDraft(shop.value.id, row.id)
+    content.value = res?.content?.reply || res?.text || ''
+    if (res?.degraded) {
+      ElMessage.warning('AI 暂时不可用，已填入通用回复，请手动修改')
+    }
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  } finally {
+    draftingId.value = null
+  }
 }
 
 function openEdit(row: Reply) {
@@ -170,3 +197,15 @@ async function remove(row: Reply) {
 
 onMounted(() => load(1))
 </script>
+
+<style scoped>
+/* AI 按钮用紫蓝，和橙色业务按钮区分 */
+.ai-draft-btn {
+  --el-button-text-color: #5b6cff;
+  --el-button-border-color: #d9d4ff;
+  --el-button-bg-color: #f7f5ff;
+  --el-button-hover-text-color: #fff;
+  --el-button-hover-bg-color: #5b6cff;
+  --el-button-hover-border-color: #5b6cff;
+}
+</style>

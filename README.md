@@ -1,6 +1,6 @@
-# hmdp-ai-platform · AI 智能经营中台
+# 拾味 · AI 智能经营中台
 
-在「黑马点评」基础上二次开发的**双栈 AI 经营中台**：
+**拾味** 是一个面向本地生活与商家经营的**双栈 AI 经营中台**：
 
 - **Java** 负责业务事务、登录态、缓存、秒杀与消息生产，是唯一对外入口
 - **Python** 负责 AI 技能、LangGraph Agent、RAG 与 MCP，不直连业务库
@@ -57,12 +57,14 @@ flowchart LR
 | 秒杀 | Lua 原子预扣 + Redis 发件箱 + RabbitMQ 异步落库、延迟队列超时回补、对账 Job |
 | 缓存 | Caffeine + Redis 两级、布隆过滤器、随机 TTL、分布式锁防击穿 |
 | 商家侧 | 开店 / 改资料 / 营业停业、发布普通券与秒杀券、上下架、预约管理、评价回复、经营看板 |
-| 商家经营台 | Vue 3 + TypeScript 管理台：看板、AI 经营分析、订单核销、券、预约、评价、店铺设置 |
-| 用户端 H5 | 原点评页面重构：首页、店铺、秒杀、支付、订单、退款、站内信、笔记、AI 客服/摘要/生成 |
+| 商家经营台 | Vue 3 + TypeScript 管理台：看板、数据分析（营业额趋势 / 热销榜）、AI 经营分析、订单核销、券、预约、评价、店铺设置 |
+| 用户端 H5 | 首页懒加载与关注流、附近（真实坐标距离 + 腾讯地图）、店铺、预约、秒杀、支付、订单、退款、消息中心、笔记、资料编辑、AI 客服/摘要/生成 |
 | 交易闭环 | 支付单 + HMAC 回调验签、订单核销、退款（2→5→6 / 5→2）、库存回补 |
-| 站内信 | 评价回复 / 预约 / 订单事件通知，未读数、已读、全部已读 |
+| 消息中心 | 评价回复 / 预约 / 订单 / 关注事件通知，互动·交易·系统分类，未读数、已读、全部已读 |
+| 社交 | 关注 / 取关 / 关注数粉丝数、关注列表、关注流、笔记作者关注 |
 | 登录 | 手机验证码、密码登录（BCrypt）、注册、修改密码 |
-| AI 技能 | 笔记摘要（同步）、探店文案生成（异步 MQ） |
+| AI 技能 | 笔记摘要（同步）、探店文案生成（异步 MQ）、商家评价回复草稿 |
+| AI 搜索 | 自然语言解析成类型 / 人均 / 评分条件，Java 查库，模型不可用降级关键词 |
 | 智能客服 | LangGraph ReAct Agent + PG 会话记忆 + SSE 流式返回 |
 | RAG | 店铺/笔记/评价切分入库、Milvus 向量检索、32 题评测集 |
 | MCP | FastMCP 封装店铺/券/订单工具，可被外部 AI 客户端调用 |
@@ -127,6 +129,19 @@ docker compose --profile app up -d --build
 会额外构建并启动 `hmdp-java`（8083）和 `hmdp-python`（8000）。
 不加 `--profile app` 时只启动中间件，和本地开发方式一致。
 
+## 测试
+
+```bash
+# 纯单元测试：不需要 MySQL / Redis / RabbitMQ（CI 跑的就是这一步）
+mvn test
+
+# 集成测试：需要本机中间件，打了 integration 标签
+mvn test -Dgroups=integration
+```
+
+单测覆盖支付回调验签、密码哈希、手机号校验、商家归属校验、
+看板数据聚合、AI 回复降级、AI 搜索编排等关键链路。
+
 ## 常用地址
 
 | 地址 | 说明 |
@@ -174,6 +189,7 @@ curl -H "X-Internal-Token: <INTERNAL_TOKEN>" http://127.0.0.1:8083/internal/v1/s
 ## 文档
 
 - [PLAN.md](PLAN.md) — 改造总纲、阶段验收标准
+- [docs/brand.md](docs/brand.md) — 品牌规范（可视版：[brand/index.html](brand/index.html)）
 - [docs/architecture.md](docs/architecture.md) — 架构与链路
 - [docs/data-design.md](docs/data-design.md) — 数据与消息契约
 - [frontend-merchant/README.md](frontend-merchant/README.md) — 商家经营台

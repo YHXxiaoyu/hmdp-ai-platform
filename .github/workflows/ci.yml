@@ -18,9 +18,10 @@ jobs:
           java-version: "21"
           cache: maven
 
-      # 单元测试需要 MySQL/Redis，CI 里不启中间件，只验证能编译打包
-      - name: mvn package
-        run: mvn -B -DskipTests package
+      # 只跑纯单元测试（surefire 已排除 @Tag("integration")）；
+      # 连 MySQL/Redis 的集成测试不在 CI 里跑
+      - name: mvn package（含单元测试）
+        run: mvn -B package
 
   python:
     name: Python 语法检查

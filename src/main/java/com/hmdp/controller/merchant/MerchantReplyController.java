@@ -2,6 +2,7 @@ package com.hmdp.controller.merchant;
 
 import com.hmdp.common.Result;
 import com.hmdp.domain.dto.ReplyCreateDTO;
+import com.hmdp.domain.dto.ReplyDraftDTO;
 import com.hmdp.domain.dto.ReplyUpdateDTO;
 import com.hmdp.service.IShopReplyService;
 import com.hmdp.utils.MerchantGuard;
@@ -44,6 +45,14 @@ public class MerchantReplyController {
                         @Valid @RequestBody ReplyCreateDTO dto) {
         merchantGuard.requireOwnShop(shopId);
         return replyService.reply(shopId, dto);
+    }
+
+    /** AI 生成一条回复草稿，商家编辑后再发布 */
+    @PostMapping("/{shopId}/ai-draft")
+    public Result aiDraft(@PathVariable("shopId") Long shopId,
+                          @Valid @RequestBody ReplyDraftDTO dto) {
+        merchantGuard.requireOwnShop(shopId);
+        return replyService.aiDraft(shopId, dto.getCommentId());
     }
 
     /** 修改回复内容 */

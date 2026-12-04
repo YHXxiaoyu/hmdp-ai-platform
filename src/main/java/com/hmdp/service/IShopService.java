@@ -34,7 +34,14 @@ public interface IShopService extends IService<Shop> {
      * @param current 页码
      * @return 商铺信息
      */
-    Result queryShopByType(Integer typeId, Integer current, Double x, Double y);
+    Result queryShopByType(Integer typeId, Integer current, Double x, Double y,
+                           String sort, Integer radius);
+
+    /**
+     * 附近地图：按半径一次返回一批店铺（带坐标和距离），不分页。
+     * 地图一次展示的点位有限，前端只画这一批。
+     */
+    Result queryShopsForMap(Integer typeId, Double x, Double y, Integer radius, Integer limit);
 
     /** 商家开店：创建成功后 owner_id 就是当前用户 */
     Result createShop(Shop shop);

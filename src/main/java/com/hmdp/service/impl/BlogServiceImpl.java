@@ -177,7 +177,12 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements IB
                 .opsForZSet().reverseRangeByScoreWithScores(key, 0, max, offset, 2);
 
         if (typedTuples == null || typedTuples.isEmpty()) {
-            return Result.ok(Collections.emptyList());
+            // 统一返回 ScrollResult 结构，前端不用为「空」单独判类型
+            ScrollResult empty = new ScrollResult();
+            empty.setList(Collections.emptyList());
+            empty.setMinTime(0L);
+            empty.setOffset(0);
+            return Result.ok(empty);
         }
         // 解析数据
         List<Long> ids = new ArrayList<>(typedTuples.size());

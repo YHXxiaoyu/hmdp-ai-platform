@@ -6,6 +6,7 @@ import com.hmdp.service.IShopAnalysisService;
 import com.hmdp.service.IShopBookingService;
 import com.hmdp.service.IShopReplyService;
 import com.hmdp.service.IShopService;
+import com.hmdp.service.IShopStatsService;
 import com.hmdp.service.IVoucherService;
 import com.hmdp.utils.MerchantGuard;
 import jakarta.annotation.Resource;
@@ -45,6 +46,9 @@ public class MerchantShopController {
 
     @Resource
     private IShopAnalysisService analysisService;
+
+    @Resource
+    private IShopStatsService statsService;
 
     /** 我经营的店铺列表（包含停业的） */
     @GetMapping("/mine")
@@ -97,6 +101,17 @@ public class MerchantShopController {
         stats.put("pendingReplies", replyService.countPending(shopId));
         stats.put("activeVouchers", voucherService.countActive(shopId));
         return Result.ok(stats);
+    }
+
+    /**
+     * 数据分析：核心指标 + 营业额趋势 + 热销券榜。
+     * days=1 今日 / 7 近七天 / 30 近三十天。
+     */
+    @GetMapping("/{shopId}/stats/dashboard")
+    public Result dashboard(@PathVariable("shopId") Long shopId,
+                            @RequestParam(value = "days", defaultValue = "7") Integer days) {
+        merchantGuard.requireOwnShop(shopId);
+        return statsService.dashboard(shopId, days);
     }
 
     /**

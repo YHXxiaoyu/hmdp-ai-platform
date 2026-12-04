@@ -1,6 +1,6 @@
-# 用户端（黑马点评 H5 重构）
+# 用户端（拾味 H5）
 
-原「黑马点评」用户端页面，从 Vue 2 + Element UI 静态多页重构为
+移动优先的 H5 页面，技术栈从 Vue 2 + Element UI 静态多页升级为
 Vue 3 + TypeScript + Vite + Element Plus。
 
 ## 启动

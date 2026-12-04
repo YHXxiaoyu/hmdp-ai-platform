@@ -97,6 +97,36 @@ export interface Stats {
   activeVouchers: number
 }
 
+export interface DailyStat {
+  day: string
+  orders: number
+  revenue: number
+}
+
+export interface TopVoucher {
+  voucherId: number
+  title: string
+  orders: number
+  revenue: number
+}
+
+export interface StatsOverview {
+  revenue: number
+  orders: number
+  avgPrice: number
+  redeemed: number
+  refunded: number
+  pendingPay: number
+  bookings: number
+}
+
+export interface StatsDashboard {
+  days: number
+  overview: StatsOverview
+  trend: DailyStat[]
+  topVouchers: TopVoucher[]
+}
+
 export interface AnalysisContent {
   overview: string
   score: number

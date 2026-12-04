@@ -11,10 +11,13 @@ import com.hmdp.common.exception.BizException;
 import com.hmdp.common.exception.ErrorCode;
 import com.hmdp.domain.dto.LoginFormDTO;
 import com.hmdp.domain.dto.PasswordUpdateDTO;
+import com.hmdp.domain.dto.ProfileUpdateDTO;
 import com.hmdp.domain.dto.RegisterFormDTO;
 import com.hmdp.domain.dto.UserDTO;
 import com.hmdp.domain.po.User;
+import com.hmdp.domain.po.UserInfo;
 import com.hmdp.mapper.UserMapper;
+import com.hmdp.service.IUserInfoService;
 import com.hmdp.service.IUserService;
 import com.hmdp.utils.PasswordEncoder;
 import com.hmdp.utils.RegexUtils;
@@ -50,6 +53,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Resource
     private StringRedisTemplate stringRedisTemplate;
+
+    @Resource
+    private IUserInfoService userInfoService;
 
     /**
      * 发送手机验证码
@@ -193,6 +199,55 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
                 .eq("id", user.getId())
                 .update();
         return Result.ok();
+    }
+
+    /**
+     * 修改个人资料。
+     *
+     * 昵称 / 头像在 tb_user；城市 / 简介 / 性别 / 生日在 tb_user_info。
+     * tb_user_info 可能还没有这一行（注册时没建），这里顺手补一条。
+     */
+    @Override
+    public Result updateProfile(ProfileUpdateDTO dto) {
+        Long userId = UserHolder.getUser().getId();
+        User user = getById(userId);
+        if (user == null) {
+            return Result.fail("用户不存在");
+        }
+
+        if (StrUtil.isNotBlank(dto.getNickName())) {
+            user.setNickName(dto.getNickName().trim());
+        }
+        if (StrUtil.isNotBlank(dto.getIcon())) {
+            user.setIcon(dto.getIcon());
+        }
+        user.setUpdateTime(LocalDateTime.now());
+        updateById(user);
+
+        UserInfo info = userInfoService.getById(userId);
+        if (info == null) {
+            info = new UserInfo()
+                    .setUserId(userId)
+                    .setFans(0)
+                    .setFollowee(0)
+                    .setCredits(0);
+        }
+        if (StrUtil.isNotBlank(dto.getCity())) {
+            info.setCity(dto.getCity().trim());
+        }
+        if (dto.getIntroduce() != null) {
+            info.setIntroduce(dto.getIntroduce());
+        }
+        if (dto.getGender() != null) {
+            info.setGender(dto.getGender());
+        }
+        if (dto.getBirthday() != null) {
+            info.setBirthday(dto.getBirthday());
+        }
+        info.setUpdateTime(LocalDateTime.now());
+        userInfoService.saveOrUpdate(info);
+
+        return Result.ok(BeanUtil.copyProperties(user, UserDTO.class));
     }
 
     /**

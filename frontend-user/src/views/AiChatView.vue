@@ -1,44 +1,65 @@
 <template>
-  <div>
-    <div style="display: flex; align-items: center; justify-content: space-between">
-      <div class="page-title" style="margin-bottom: 0">
+  <div class="chat-page">
+    <div class="chat-head">
+      <button class="back-btn" @click="router.back()">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </button>
+      <div class="chat-title">
         AI 客服
-        <el-tag v-if="shopId" size="small" style="margin-left: 8px">
-          当前店铺 {{ shopId }}
-        </el-tag>
+        <span v-if="shopName" class="chat-shop">{{ shopName }}</span>
       </div>
-      <el-button link type="primary" @click="reset">开启新对话</el-button>
+      <button class="chat-reset" @click="reset">新对话</button>
     </div>
 
-    <div class="card" style="margin-top: 12px">
-      <div ref="chatBox" class="chat-box">
-        <div v-for="(message, index) in messages" :key="index" class="chat-msg" :class="message.role">
-          <div class="chat-bubble">{{ message.text || '...' }}</div>
+    <div ref="chatBox" class="chat-scroll">
+      <!-- 空会话：引导问题 -->
+      <div v-if="!messages.length" class="chat-intro">
+        <div class="ai-orb">✦</div>
+        <h2>有什么可以帮你？</h2>
+        <p>可以问店铺、优惠券、营业时间或预约</p>
+        <div class="quick-asks">
+          <button v-for="question in quickAsks" :key="question" @click="ask(question)">
+            {{ question }}
+          </button>
         </div>
-        <el-empty
-          v-if="!messages.length"
-          description="问我店铺、优惠券、营业时间或预约问题"
-          :image-size="70"
-        />
       </div>
 
-      <div style="display: flex; gap: 8px; margin-top: 12px">
-        <el-input
-          v-model="input"
-          placeholder="输入问题，Enter 发送"
-          :disabled="streaming"
-          @keyup.enter="send"
-        />
-        <el-button v-if="!streaming" type="primary" @click="send">发送</el-button>
-        <el-button v-else @click="stop">停止</el-button>
+      <div
+        v-for="(message, index) in messages"
+        :key="index"
+        class="bubble-row"
+        :class="message.role"
+      >
+        <span v-if="message.role === 'ai'" class="bubble-avatar">✦</span>
+        <div class="bubble">{{ message.text || '正在思考...' }}</div>
       </div>
+    </div>
+
+    <div class="chat-input-bar">
+      <input
+        v-model="input"
+        placeholder="问问 AI..."
+        :disabled="streaming"
+        @keyup.enter="send"
+      />
+      <button v-if="!streaming" class="send-btn" @click="send">发送</button>
+      <button v-else class="send-btn stop" @click="stop">停止</button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { streamChat } from '../api/chat'
 import { userApi } from '../api/user'
@@ -50,13 +71,22 @@ interface Message {
 }
 
 const route = useRoute()
+const router = useRouter()
 const chatBox = ref<HTMLElement | null>(null)
 const messages = ref<Message[]>([])
 const input = ref('')
 const streaming = ref(false)
 const threadId = ref(getThreadId())
 const shopId = route.query.shopId ? Number(route.query.shopId) : undefined
+const shopName = route.query.shopName ? String(route.query.shopName) : ''
 let controller: AbortController | null = null
+
+const quickAsks = [
+  '附近有什么好吃的火锅？',
+  '这家店有什么优惠券？',
+  '营业时间和地址是什么？',
+  '怎么预约到店？',
+]
 
 async function scrollToBottom() {
   await nextTick()
@@ -83,6 +113,11 @@ async function loadHistory() {
   } catch {
     // 新会话没有历史，忽略
   }
+}
+
+async function ask(question: string) {
+  input.value = question
+  await send()
 }
 
 async function send() {

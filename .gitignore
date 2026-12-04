@@ -44,6 +44,7 @@ __pycache__/
 
 # local env
 .env
+.env.local
 *.log
 
 # 评测脚本的生成结果（每次跑都会变）
@@ -54,3 +55,6 @@ frontend-merchant/node_modules/
 frontend-merchant/dist/
 frontend-user/node_modules/
 frontend-user/dist/
+
+# 品牌预览临时文件（Chrome 截图与配置）
+brand/.preview/

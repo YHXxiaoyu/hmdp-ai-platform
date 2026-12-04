@@ -1,11 +1,27 @@
 <template>
-  <div>
-    <div class="page-title">写探店笔记</div>
+  <div class="edit-page">
+    <div class="edit-head">
+      <button class="back-btn" @click="router.back()">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </button>
+      <h1>写探店笔记</h1>
+      <span style="width: 34px" />
+    </div>
 
-    <div class="card" style="max-width: 760px">
-      <el-form :model="form" label-width="90px">
-        <el-form-item label="关联店铺" required>
-          <el-select v-model="form.shopId" placeholder="选择店铺" style="width: 260px">
+    <div class="edit-card">
+      <div class="field">
+        <span>关联店铺</span>
+        <div class="shop-row">
+          <el-select v-model="form.shopId" placeholder="选择店铺" style="flex: 1">
             <el-option
               v-for="shop in shops"
               :key="shop.id"
@@ -13,64 +29,71 @@
               :value="shop.id"
             />
           </el-select>
-          <el-button style="margin-left: 8px" :loading="aiLoading" @click="aiDialog = true">
-            AI 帮我写
-          </el-button>
-        </el-form-item>
+          <button type="button" class="ai-write-btn" @click="aiDialog = true">
+            ✨ AI 帮我写
+          </button>
+        </div>
+      </div>
 
-        <el-form-item label="标题" required>
-          <el-input v-model="form.title" maxlength="40" show-word-limit />
-        </el-form-item>
+      <label class="field">
+        <span>标题</span>
+        <input
+          v-model="form.title"
+          maxlength="40"
+          placeholder="一句话说清楚这家店好在哪"
+        />
+      </label>
 
-        <el-form-item label="正文" required>
-          <el-input
-            v-model="form.content"
-            type="textarea"
-            :rows="10"
-            maxlength="2000"
-            show-word-limit
+      <label class="field">
+        <span>正文</span>
+        <textarea
+          v-model="form.content"
+          rows="10"
+          maxlength="2000"
+          placeholder="味道、环境、服务、人均，想到什么写什么"
+        />
+      </label>
+
+      <div class="field">
+        <span>图片</span>
+        <el-upload :show-file-list="false" :http-request="upload" accept="image/*">
+          <button type="button" class="upload-btn">+ 上传图片</button>
+        </el-upload>
+        <div v-if="imageList.length" class="blog-images">
+          <el-image
+            v-for="(url, index) in imageList"
+            :key="index"
+            :src="url"
+            fit="cover"
           />
-        </el-form-item>
+        </div>
+      </div>
 
-        <el-form-item label="图片">
-          <div style="width: 100%">
-            <el-input v-model="form.images" placeholder="多个 URL 用逗号分隔" />
-            <div style="margin-top: 8px">
-              <el-upload :show-file-list="false" :http-request="upload" accept="image/*">
-                <el-button size="small">上传图片</el-button>
-              </el-upload>
-            </div>
-            <div v-if="imageList.length" class="blog-images" style="margin-top: 10px">
-              <el-image
-                v-for="(url, index) in imageList"
-                :key="index"
-                :src="url"
-                fit="cover"
-              />
-            </div>
-          </div>
-        </el-form-item>
-
-        <el-form-item>
-          <el-button type="primary" :loading="saving" @click="save">发布笔记</el-button>
-          <el-button @click="router.back()">取消</el-button>
-        </el-form-item>
-      </el-form>
+      <button class="save-btn" :disabled="saving" @click="save">
+        {{ saving ? '发布中...' : '发布笔记' }}
+      </button>
     </div>
 
-    <el-dialog v-model="aiDialog" title="AI 生成探店笔记" width="520px">
-      <el-form label-width="80px">
-        <el-form-item label="关键词">
-          <el-input v-model="aiKeywords" placeholder="例如：火锅, 聚餐, 性价比" />
-        </el-form-item>
-        <el-form-item label="语气">
-          <el-select v-model="aiTone" style="width: 160px">
-            <el-option label="活泼" value="活泼" />
-            <el-option label="专业" value="专业" />
-            <el-option label="文艺" value="文艺" />
-          </el-select>
-        </el-form-item>
-      </el-form>
+    <!-- AI 生成对话 -->
+    <el-dialog v-model="aiDialog" title="AI 生成探店笔记" width="90%">
+      <div class="field">
+        <span>关键词</span>
+        <input v-model="aiKeywords" placeholder="例如：火锅, 聚餐, 性价比" />
+      </div>
+      <div class="field">
+        <span>语气</span>
+        <div class="gender-group">
+          <button
+            v-for="tone in tones"
+            :key="tone"
+            type="button"
+            :class="{ on: aiTone === tone }"
+            @click="aiTone = tone"
+          >
+            {{ tone }}
+          </button>
+        </div>
+      </div>
       <div v-if="aiStatus" class="muted" style="margin-top: 8px">{{ aiStatus }}</div>
       <template #footer>
         <el-button @click="aiDialog = false">取消</el-button>
@@ -93,6 +116,7 @@ import type { Shop } from '../types'
 const router = useRouter()
 const shops = ref<Shop[]>([])
 const saving = ref(false)
+const tones = ['活泼', '专业', '文艺']
 
 const form = reactive({
   shopId: undefined as number | undefined,

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.hmdp.common.Result;
 import com.hmdp.domain.dto.LoginFormDTO;
 import com.hmdp.domain.dto.PasswordUpdateDTO;
+import com.hmdp.domain.dto.ProfileUpdateDTO;
 import com.hmdp.domain.dto.RegisterFormDTO;
 import com.hmdp.domain.po.User;
 
@@ -45,6 +46,11 @@ public interface IUserService extends IService<User> {
      * 设置或修改密码：首次设置不需要原密码，修改时必须校验原密码
      */
     Result updatePassword(PasswordUpdateDTO dto);
+
+    /**
+     * 修改个人资料：昵称、头像、城市、简介、性别、生日
+     */
+    Result updateProfile(ProfileUpdateDTO dto);
 
     /**
      * 签到功能

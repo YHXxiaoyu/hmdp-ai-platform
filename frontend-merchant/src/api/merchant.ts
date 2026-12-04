@@ -8,6 +8,7 @@ import type {
   Shop,
   ShopType,
   Stats,
+  StatsDashboard,
   Voucher,
 } from '../types'
 
@@ -23,6 +24,8 @@ export const merchantApi = {
     put<void>(`/merchant/shop/${shopId}/status`, { status }),
 
   stats: (shopId: number) => get<Stats>(`/merchant/shop/${shopId}/stats`),
+  statsDashboard: (shopId: number, days = 7) =>
+    get<StatsDashboard>(`/merchant/shop/${shopId}/stats/dashboard`, { days }),
   analysis: (shopId: number) =>
     get<Analysis>(`/merchant/shop/${shopId}/analysis`, undefined, {
       timeout: 120000,
@@ -56,6 +59,11 @@ export const merchantApi = {
     getPage<Reply>(`/merchant/reply/${shopId}`, { current }),
   reply: (shopId: number, commentId: number, content: string) =>
     post<number>(`/merchant/reply/${shopId}`, { commentId, content }),
+  aiReplyDraft: (shopId: number, commentId: number) =>
+    post<{ degraded?: boolean; text?: string; content?: { reply?: string } }>(
+      `/merchant/reply/${shopId}/ai-draft`,
+      { commentId },
+    ),
   updateReply: (shopId: number, replyId: number, content: string) =>
     put<void>(`/merchant/reply/${shopId}/${replyId}`, undefined, { content }),
   deleteReply: (shopId: number, replyId: number) =>

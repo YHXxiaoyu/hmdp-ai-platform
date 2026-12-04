@@ -5,8 +5,18 @@
     <template v-if="blog">
       <div class="card" style="margin-top: 12px">
         <h1 style="margin: 0 0 8px; font-size: 22px">{{ blog.title }}</h1>
-        <div class="muted">
-          {{ blog.name || '匿名用户' }} · {{ formatTime(blog.createTime) }}
+        <div class="blog-author-row">
+          <span class="avatar-dot">{{ initial(blog.name) }}</span>
+          <span class="author-name">{{ displayName(blog.name) }}</span>
+          <span class="muted">{{ formatTime(blog.createTime) }}</span>
+          <button
+            v-if="canFollow"
+            class="follow-btn"
+            :class="{ on: followed }"
+            @click="toggleFollow"
+          >
+            {{ followed ? '已关注' : '+ 关注' }}
+          </button>
         </div>
 
         <div v-if="images.length" class="blog-images">
@@ -51,7 +61,7 @@
 
         <div v-for="comment in comments" :key="comment.id" style="padding: 10px 0; border-bottom: 1px solid #f0f0f0">
           <div style="display: flex; justify-content: space-between">
-            <strong style="font-size: 14px">{{ comment.name || '用户' }}</strong>
+            <strong style="font-size: 14px">{{ displayName(comment.name) }}</strong>
             <span class="muted">{{ formatTime(comment.createTime) }}</span>
           </div>
           <div style="margin-top: 4px; line-height: 1.7">{{ comment.content }}</div>
@@ -75,7 +85,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { userApi } from '../api/user'
-import { getToken } from '../session'
+import { getToken, getUser } from '../session'
 import { assetUrl, formatTime, plainContent } from '../utils'
 import type { Blog, Comment } from '../types'
 
@@ -88,6 +98,8 @@ const summaryLoading = ref(false)
 const summary = ref('')
 const commentText = ref('')
 const commentLoading = ref(false)
+const followed = ref(false)
+const canFollow = ref(false)
 
 const images = computed(() =>
   (blog.value?.images || '')
@@ -97,12 +109,44 @@ const images = computed(() =>
     .map(assetUrl),
 )
 
+function displayName(name?: string) {
+  if (!name) return '拾味用户'
+  return name.startsWith('user_') ? '拾味用户' : name
+}
+
+function initial(name?: string) {
+  return displayName(name).slice(0, 1)
+}
+
+async function toggleFollow() {
+  if (!blog.value) return
+  if (!getToken()) {
+    router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+  try {
+    await userApi.follow(blog.value.userId, !followed.value)
+    followed.value = !followed.value
+    ElMessage.success(followed.value ? '已关注' : '已取消关注')
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
+}
+
 async function load() {
   loading.value = true
   try {
     const id = String(route.params.id)
-    blog.value = await userApi.blog(id)
+    const detail = await userApi.blog(id)
+    blog.value = detail
     comments.value = await userApi.comments(id)
+
+    // 不能关注自己；登录了才显示关注按钮
+    const me = getUser()
+    canFollow.value = !!me && detail.userId !== me.id
+    if (canFollow.value) {
+      followed.value = await userApi.isFollow(detail.userId)
+    }
   } catch (e) {
     ElMessage.error((e as Error).message)
   } finally {

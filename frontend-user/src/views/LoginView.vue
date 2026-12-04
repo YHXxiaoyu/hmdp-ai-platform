@@ -1,7 +1,8 @@
 <template>
   <div class="login-page">
     <div class="login-card">
-      <div class="login-title">黑马点评</div>
+      <img class="login-logo" src="/app-icon.svg" alt="拾味" />
+      <div class="login-title">拾味</div>
       <div class="login-subtitle">吃喝玩乐，一站搞定</div>
 
       <el-tabs v-model="mode">

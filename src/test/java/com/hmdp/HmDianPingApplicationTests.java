@@ -5,6 +5,7 @@ import com.hmdp.service.IShopService;
 import com.hmdp.service.impl.ShopServiceImpl;
 import com.hmdp.utils.RedisIdWorker;
 import io.lettuce.core.api.sync.RedisGeoCommands;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.geo.Point;
@@ -20,6 +21,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
+/**
+ * 集成测试：需要本机 MySQL / Redis，CI 里不跑。
+ * 只跑单元测试用 `mvn test`；要跑这里用 `mvn test -Dgroups=integration`。
+ */
+@Tag("integration")
 @SpringBootTest
 class HmDianPingApplicationTests {
 

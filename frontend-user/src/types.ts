@@ -19,6 +19,10 @@ export interface Shop {
   images?: string
   area?: string
   address?: string
+  x?: number
+  y?: number
+  /** 传了坐标时后端 GEO 会返回，单位米 */
+  distance?: number
   avgPrice?: number
   score?: number
   sold?: number
@@ -98,6 +102,22 @@ export interface Payment {
   payTime?: string
 }
 
+export interface Booking {
+  id: number
+  shopId: number
+  shopName?: string
+  userId?: number
+  bookingDate: string
+  timeSlot: string
+  people: number
+  contactName: string
+  contactPhone: string
+  remark?: string
+  /** 0 待确认 / 1 已确认 / 2 已完成 / 3 已取消 / 4 已拒绝 */
+  status: number
+  createTime?: string
+}
+
 export interface Notice {
   id: number
   userId: number
@@ -144,4 +164,41 @@ export interface UserInfo {
   id: number
   nickName: string
   icon?: string
+}
+
+export interface UserProfile extends UserInfo {
+  city?: string
+  introduce?: string
+  gender?: boolean
+  birthday?: string
+  fans?: number
+  followee?: number
+}
+
+export interface FollowCounts {
+  following: number
+  followers: number
+}
+
+/** 关注流是滚动分页：minTime + offset 当游标 */
+export interface ScrollResult {
+  list: Blog[]
+  minTime: number
+  offset: number
+}
+
+export interface SearchFilters {
+  keyword?: string
+  typeName?: string
+  maxAvgPrice?: number | null
+  minScore?: number | null
+}
+
+export interface AiSearchResult {
+  query: string
+  explain: string
+  degraded: boolean
+  relaxed?: boolean
+  filters: SearchFilters
+  shops: Shop[]
 }

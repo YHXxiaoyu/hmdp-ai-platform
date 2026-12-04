@@ -144,55 +144,130 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
      * 两种分支都只返回营业中的店铺。
      */
     @Override
-    public Result queryShopByType(Integer typeId, Integer current, Double x, Double y) {
-        if (x == null || y == null) {
-            Page<Shop> page = query()
-                    .eq("type_id", typeId)
+    public Result queryShopByType(Integer typeId, Integer current, Double x, Double y,
+                                  String sort, Integer radius) {
+        int pageSize = SystemConstants.DEFAULT_PAGE_SIZE;
+
+        // 1. 带坐标：走 Redis GEO，按真实距离排序
+        // 附近页默认 5 公里；分类页选「距离最近」时传 50 公里，避免跨城查不到
+        if (x != null && y != null) {
+            int from = (current - 1) * pageSize;
+            int end = current * pageSize;
+            int range = radius == null || radius <= 0 ? 5000 : radius;
+
+            String key = SHOP_GEO_KEY + typeId;
+            GeoResults<RedisGeoCommands.GeoLocation<String>> results = stringRedisTemplate.opsForGeo()
+                    .search(
+                            key,
+                            GeoReference.fromCoordinate(x, y),
+                            new Distance(range),
+                            RedisGeoCommands.GeoRadiusCommandArgs.newGeoSearchArgs()
+                                    .includeDistance()
+                                    .limit(end)
+                    );
+            if (results == null) {
+                return Result.ok(Collections.emptyList());
+            }
+
+            // 2. 在内存里做分页
+            List<GeoResult<RedisGeoCommands.GeoLocation<String>>> list = results.getContent();
+            if (list.size() <= from) {
+                return Result.ok(Collections.emptyList());
+            }
+
+            List<Long> ids = new ArrayList<>(list.size());
+            Map<String, Distance> distanceMap = new HashMap<>(list.size());
+            list.stream().skip(from).forEach(result -> {
+                String shopIdStr = result.getContent().getName();
+                ids.add(Long.valueOf(shopIdStr));
+                distanceMap.put(shopIdStr, result.getDistance());
+            });
+
+            // 3. 按 GEO 返回的顺序查详情，停业的过滤掉
+            String idStr = StrUtil.join(",", ids);
+            List<Shop> shops = query().in("id", ids)
                     .eq("status", 1)
-                    .page(new Page<>(current, SystemConstants.DEFAULT_PAGE_SIZE));
-            return Result.ok(page.getRecords());
+                    .last("ORDER BY FIELD(id, " + idStr + ")")
+                    .list();
+            for (Shop shop : shops) {
+                Distance distance = distanceMap.get(shop.getId().toString());
+                if (distance != null) {
+                    shop.setDistance(distance.getValue());
+                }
+            }
+            return Result.ok(shops);
         }
 
-        int from = (current - 1) * SystemConstants.DEFAULT_PAGE_SIZE;
-        int end = current * SystemConstants.DEFAULT_PAGE_SIZE;
+        // 4. 不带坐标：按用户选的排序走 SQL
+        var chain = query()
+                .eq("type_id", typeId)
+                .eq("status", 1);
+        if ("score".equals(sort)) {
+            chain.orderByDesc("score").orderByDesc("sold");
+        } else if ("price".equals(sort)) {
+            chain.orderByAsc("avg_price");
+        } else {
+            // 智能排序：先看销量，销量相同再看评分
+            chain.orderByDesc("sold").orderByDesc("score");
+        }
+        Page<Shop> page = chain.page(new Page<>(current, pageSize));
+        return Result.ok(page.getRecords());
+    }
 
-        // 1. 从 GEO 集合中取距离最近的 end 条
-        String key = SHOP_GEO_KEY + typeId;
+    /**
+     * 附近地图。
+     *
+     * 和列表接口的区别：不分页，一次给够画图用的点位（默认 50 个，最多 100 个），
+     * 每个点位都带 GEO 算出来的距离，前端直接画在地图上。
+     */
+    @Override
+    public Result queryShopsForMap(Integer typeId, Double x, Double y, Integer radius, Integer limit) {
+        int max = limit == null || limit <= 0 ? 50 : Math.min(limit, 100);
+        int type = typeId == null ? 1 : typeId;
+
+        // 没拿到定位：退回该类型下评分最高的一批，保证地图上不是空的
+        if (x == null || y == null) {
+            return Result.ok(query()
+                    .eq("type_id", type)
+                    .eq("status", 1)
+                    .orderByDesc("score")
+                    .last("LIMIT " + max)
+                    .list());
+        }
+
+        int range = radius == null || radius <= 0 ? 5000 : radius;
         GeoResults<RedisGeoCommands.GeoLocation<String>> results = stringRedisTemplate.opsForGeo()
                 .search(
-                        key,
+                        SHOP_GEO_KEY + type,
                         GeoReference.fromCoordinate(x, y),
-                        new Distance(5000),
+                        new Distance(range),
                         RedisGeoCommands.GeoRadiusCommandArgs.newGeoSearchArgs()
                                 .includeDistance()
-                                .limit(end)
+                                .limit(max)
                 );
-        if (results == null) {
+        if (results == null || results.getContent().isEmpty()) {
             return Result.ok(Collections.emptyList());
         }
 
-        // 2. 在内存里做分页
-        List<GeoResult<RedisGeoCommands.GeoLocation<String>>> list = results.getContent();
-        if (list.size() <= from) {
-            return Result.ok(Collections.emptyList());
-        }
-
-        List<Long> ids = new ArrayList<>(list.size());
-        Map<String, Distance> distanceMap = new HashMap<>(list.size());
-        list.stream().skip(from).forEach(result -> {
+        List<Long> ids = new ArrayList<>(results.getContent().size());
+        Map<String, Distance> distanceMap = new HashMap<>(results.getContent().size());
+        for (GeoResult<RedisGeoCommands.GeoLocation<String>> result : results.getContent()) {
             String shopIdStr = result.getContent().getName();
             ids.add(Long.valueOf(shopIdStr));
             distanceMap.put(shopIdStr, result.getDistance());
-        });
+        }
 
-        // 3. 按 GEO 返回的顺序查详情，停业的过滤掉
-        String idStr = StrUtil.join(",", ids);
         List<Shop> shops = query().in("id", ids)
                 .eq("status", 1)
-                .last("ORDER BY FIELD(id, " + idStr + ")")
+                .isNotNull("x")
+                .isNotNull("y")
+                .last("ORDER BY FIELD(id, " + StrUtil.join(",", ids) + ")")
                 .list();
         for (Shop shop : shops) {
-            shop.setDistance(distanceMap.get(shop.getId().toString()).getValue());
+            Distance distance = distanceMap.get(shop.getId().toString());
+            if (distance != null) {
+                shop.setDistance(distance.getValue());
+            }
         }
         return Result.ok(shops);
     }

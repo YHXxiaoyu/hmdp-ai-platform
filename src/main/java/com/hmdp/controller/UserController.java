@@ -5,6 +5,7 @@ import com.hmdp.common.Result;
 import com.hmdp.common.context.UserHolder;
 import com.hmdp.domain.dto.LoginFormDTO;
 import com.hmdp.domain.dto.PasswordUpdateDTO;
+import com.hmdp.domain.dto.ProfileUpdateDTO;
 import com.hmdp.domain.dto.RegisterFormDTO;
 import com.hmdp.domain.dto.UserDTO;
 import com.hmdp.domain.po.User;
@@ -88,6 +89,14 @@ public class UserController {
     public Result me() {
         UserDTO user = UserHolder.getUser();
         return Result.ok(user);
+    }
+
+    /**
+     * 修改我的个人资料（昵称、头像、城市、简介、性别、生日）
+     */
+    @PutMapping("/me")
+    public Result updateProfile(@RequestBody @Valid ProfileUpdateDTO dto) {
+        return userService.updateProfile(dto);
     }
 
     @GetMapping("/info/{id}")

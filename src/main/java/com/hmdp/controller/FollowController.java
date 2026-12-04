@@ -44,5 +44,23 @@ public class FollowController {
         return followService.followCommons(id);
     }
 
+    /**
+     * 关注数 / 粉丝数
+     */
+    @GetMapping("/counts/{id}")
+    public Result counts(@PathVariable("id") Long userId) {
+        return followService.counts(userId);
+    }
+
+    /**
+     * 关注列表（type=following，默认）或粉丝列表（type=followers）
+     */
+    @GetMapping("/list/{id}")
+    public Result listUsers(@PathVariable("id") Long userId,
+                            @RequestParam(value = "type", defaultValue = "following") String type,
+                            @RequestParam(value = "current", defaultValue = "1") Integer current) {
+        return followService.listUsers(userId, type, current);
+    }
+
 
 }

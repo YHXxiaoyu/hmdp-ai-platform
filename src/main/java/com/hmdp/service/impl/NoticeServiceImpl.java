@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 
 @Service
 public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice>
@@ -41,9 +42,13 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice>
 
     @Override
     public Result list(Long userId, Integer current, String type) {
+        // type 支持逗号分隔：前端「交易」这一栏同时查订单和预约
+        String[] types = StringUtils.hasText(type)
+                ? Arrays.stream(type.split(",")).map(String::trim).filter(StringUtils::hasText).toArray(String[]::new)
+                : null;
         Page<Notice> page = query()
                 .eq("user_id", userId)
-                .eq(StringUtils.hasText(type), "type", type)
+                .in(types != null && types.length > 0, "type", (Object[]) types)
                 .orderByDesc("create_time")
                 .orderByDesc("id")
                 .page(new Page<>(current == null ? 1 : current, PAGE_SIZE));

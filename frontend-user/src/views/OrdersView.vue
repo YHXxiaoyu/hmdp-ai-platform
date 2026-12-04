@@ -1,49 +1,61 @@
 <template>
-  <div>
-    <div class="page-title">我的订单</div>
+  <div class="orders-page">
+    <h1>我的订单</h1>
 
-    <el-tabs v-model="tab">
-      <el-tab-pane label="全部" name="all" />
-      <el-tab-pane label="待支付" name="1" />
-      <el-tab-pane label="已支付" name="2" />
-      <el-tab-pane label="退款中" name="5" />
-    </el-tabs>
+    <div class="msg-tabs">
+      <span
+        v-for="item in tabs"
+        :key="item.key"
+        class="msg-tab"
+        :class="{ on: tab === item.key }"
+        @click="tab = item.key"
+      >
+        {{ item.name }}
+      </span>
+    </div>
 
     <div v-loading="loading">
-      <div v-for="order in filtered" :key="order.id" class="order-card">
-        <div class="order-head">
+      <article v-for="order in filtered" :key="order.id" class="order-item">
+        <div class="order-top">
           <strong>{{ order.voucherTitle || '代金券订单' }}</strong>
-          <el-tag :type="statusOf(order).type">{{ statusOf(order).text }}</el-tag>
+          <span class="status-pill" :class="`s${order.status}`">
+            {{ statusOf(order).text }}
+          </span>
         </div>
-        <div class="muted">订单号：{{ order.id }}</div>
-        <div class="muted" style="margin-top: 4px">
+
+        <div class="order-meta">订单号：{{ order.id }}</div>
+        <div class="order-meta">
           下单：{{ formatTime(order.createTime) }}
           <span v-if="order.payTime"> · 支付：{{ formatTime(order.payTime) }}</span>
           <span v-if="order.useTime"> · 核销：{{ formatTime(order.useTime) }}</span>
         </div>
 
-        <div style="margin-top: 12px; display: flex; gap: 8px; justify-content: flex-end">
-          <el-button
+        <div v-if="order.status === 1 || order.status === 2" class="order-actions">
+          <button
             v-if="order.status === 1"
-            type="primary"
-            size="small"
+            class="mini-btn primary"
             @click="router.push(`/pay/${order.id}`)"
           >
             去支付
-          </el-button>
-          <el-button
+          </button>
+          <button
             v-if="order.status === 2"
-            type="warning"
-            size="small"
+            class="mini-btn ghost"
             @click="applyRefund(order)"
           >
             申请退款
-          </el-button>
-          <span v-if="order.status === 5" class="muted">等待商家处理退款</span>
+          </button>
         </div>
-      </div>
+        <div v-else-if="order.status === 5" class="order-actions">
+          <span class="order-meta">等待商家处理退款</span>
+        </div>
+      </article>
 
-      <el-empty v-if="!filtered.length && !loading" description="还没有订单" />
+      <div v-if="!filtered.length && !loading" class="empty-state">
+        <div class="emoji">🧾</div>
+        <p>还没有订单</p>
+        <router-link to="/shops" class="btn-brand">去逛逛</router-link>
+      </div>
     </div>
   </div>
 </template>
@@ -60,6 +72,13 @@ const router = useRouter()
 const orders = ref<Order[]>([])
 const loading = ref(false)
 const tab = ref('all')
+
+const tabs = [
+  { key: 'all', name: '全部' },
+  { key: '1', name: '待支付' },
+  { key: '2', name: '已支付' },
+  { key: '5', name: '退款中' },
+]
 
 const filtered = computed(() =>
   tab.value === 'all'

@@ -21,6 +21,12 @@ const router = createRouter({
           meta: { title: '经营看板' },
         },
         {
+          path: 'stats',
+          name: 'stats',
+          component: () => import('../views/StatsView.vue'),
+          meta: { title: '数据分析' },
+        },
+        {
           path: 'orders',
           name: 'orders',
           component: () => import('../views/OrdersView.vue'),

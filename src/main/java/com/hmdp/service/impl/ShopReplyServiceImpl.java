@@ -3,8 +3,10 @@ package com.hmdp.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.hmdp.client.AgentClient;
 import com.hmdp.common.Result;
 import com.hmdp.common.context.UserHolder;
+import com.hmdp.common.exception.AiServiceException;
 import com.hmdp.common.exception.BizException;
 import com.hmdp.common.exception.ErrorCode;
 import com.hmdp.domain.dto.ReplyCreateDTO;
@@ -13,6 +15,7 @@ import com.hmdp.domain.dto.UserDTO;
 import com.hmdp.domain.po.Blog;
 import com.hmdp.domain.po.BlogComments;
 import com.hmdp.domain.po.Notice;
+import com.hmdp.domain.po.Shop;
 import com.hmdp.domain.po.ShopReply;
 import com.hmdp.domain.po.User;
 import com.hmdp.mapper.BlogCommentsMapper;
@@ -20,12 +23,14 @@ import com.hmdp.mapper.BlogMapper;
 import com.hmdp.mapper.ShopReplyMapper;
 import com.hmdp.service.INoticeService;
 import com.hmdp.service.IShopReplyService;
+import com.hmdp.service.IShopService;
 import com.hmdp.service.IUserService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,6 +54,12 @@ public class ShopReplyServiceImpl extends ServiceImpl<ShopReplyMapper, ShopReply
 
     @Resource
     private INoticeService noticeService;
+
+    @Resource
+    private AgentClient agentClient;
+
+    @Resource
+    private IShopService shopService;
 
     @Override
     public Result pendingComments(Long shopId, Integer current) {
@@ -147,6 +158,41 @@ public class ShopReplyServiceImpl extends ServiceImpl<ShopReplyMapper, ShopReply
                 .eq(BlogComments::getStatus, false)
                 .orderByDesc(BlogComments::getCreateTime)
                 .last("LIMIT " + size));
+    }
+
+    /**
+     * AI 回复草稿：只生成，不落库。
+     * 商家在弹窗里改完再走正常的回复接口，AI 结果永远不直接发出去。
+     */
+    @Override
+    public Result aiDraft(Long shopId, Long commentId) {
+        if (commentId == null) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "评价 id 不能为空");
+        }
+        BlogComments comment = blogCommentsMapper.selectById(commentId);
+        if (comment == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "评价不存在");
+        }
+        Blog blog = blogMapper.selectById(comment.getBlogId());
+        if (blog == null || !shopId.equals(blog.getShopId())) {
+            throw new BizException(ErrorCode.FORBIDDEN, "这条评价不属于当前店铺");
+        }
+
+        Shop shop = shopService.getById(shopId);
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("shopName", shop == null ? "本店" : shop.getName());
+        params.put("content", comment.getContent());
+
+        try {
+            return Result.ok(agentClient.runSkill("reply_generate", params));
+        } catch (AiServiceException e) {
+            // 模型不可用时给一句通用回复，商家还能自己改
+            Map<String, Object> fallback = new LinkedHashMap<>();
+            fallback.put("degraded", true);
+            fallback.put("content", Map.of(
+                    "reply", "感谢您的评价，我们会继续关注并改进，期待您再次光临。"));
+            return Result.ok(fallback);
+        }
     }
 
     @Override

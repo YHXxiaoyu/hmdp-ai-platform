@@ -26,6 +26,9 @@ public interface IShopReplyService extends IService<ShopReply> {
     /** 最近评价（经营分析用），最多 limit 条 */
     List<BlogComments> recentComments(Long shopId, int limit);
 
+    /** 让 AI 为一条评价生成回复草稿，商家可编辑后再发布 */
+    Result aiDraft(Long shopId, Long commentId);
+
     /** 修改已发出的回复 */
     Result updateReply(Long shopId, Long replyId, ReplyUpdateDTO dto);
 

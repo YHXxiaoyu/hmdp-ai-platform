@@ -28,4 +28,14 @@ public interface IFollowService extends IService<Follow> {
      * 查询共同关注的用户
      */
     Result followCommons(Long id);
+
+    /**
+     * 关注数 / 粉丝数
+     */
+    Result counts(Long userId);
+
+    /**
+     * 关注列表（type=following）或粉丝列表（type=followers）
+     */
+    Result listUsers(Long userId, String type, Integer current);
 }

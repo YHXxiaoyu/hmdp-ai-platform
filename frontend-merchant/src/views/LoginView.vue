@@ -1,8 +1,9 @@
 <template>
   <div class="login-page">
     <div class="login-card">
+      <img class="login-logo" src="/app-icon.svg" alt="拾味" />
       <div class="login-title">商家经营台</div>
-      <div class="login-subtitle">黑马点评 · AI 智能经营中台</div>
+      <div class="login-subtitle">拾味 · AI 智能经营中台</div>
 
       <el-form :model="form" label-position="top" @submit.prevent="submit">
         <el-form-item label="手机号">
