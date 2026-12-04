@@ -1,7 +1,7 @@
 # 拾味 · 改造总纲
 
 > 状态：Phase 0 / 1 / 2 / 3 / 4 / 5 / 6 完成（2026-12-03）
-> 仓库：https://github.com/YHXxiaoyu/hmdp-ai-platform
+> 仓库：https://github.com/YHXxiaoyu/shiwei-ai-platform
 > 约定：设计与文档由 Claude 维护；**代码由 Claude 写、用户粘贴验证**；每阶段结束统一验收，不逐行写测试。
 > 关联文档：[架构与链路](docs/architecture.md) · [升级清单](docs/upgrade-manifest.md) · [数据设计](docs/data-design.md) · [环境核查](docs/env-check.md)
 
@@ -65,7 +65,7 @@
 ### Phase 0 · 升级与清底（第 1 周）
 
 **0.1 环境与仓库**
-- [x] `git init` + 基线提交 + 推送 GitHub（`hmdp-ai-platform`）
+- [x] `git init` + 基线提交 + 推送 GitHub（`shiwei-ai-platform`）
 - [ ] IDEA 项目 SDK 设为 JDK 21；Maven Runner JRE 设为 21
 - [x] `uv python install 3.14`（已装 3.14.8）
 - [x] VM `hm-mysql` 建库 `hmdp` 并导入 11 张表

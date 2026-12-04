@@ -25,7 +25,7 @@
 | 项 | 现状 | 说明 |
 |---|---|---|
 | Git 仓库 | 已初始化 | 基线提交 `d12a1db` → 重写为 `1370f1e` |
-| GitHub | 已推送 | `https://github.com/YHXxiaoyu/hmdp-ai-platform`（公开） |
+| GitHub | 已推送 | `https://github.com/YHXxiaoyu/shiwei-ai-platform`（公开） |
 | 提交署名 | `xiaoyu <173817154+YHXxiaoyu@users.noreply.github.com>` | 用 GitHub noreply 邮箱，避免 GH007 |
 | 文档 | `PLAN.md` + `docs/` | 已建立 |
 | 构建产物 | `target/` 已忽略 | — |
@@ -100,7 +100,7 @@ SSH 到 VM 成功，9 个容器全部在线：
 
 ## 6. 已确认决策
 
-1. **GitHub**：公开仓库 `YHXxiaoyu/hmdp-ai-platform`，基线已推送，远端/本地 SHA 一致。
+1. **GitHub**：公开仓库 `YHXxiaoyu/shiwei-ai-platform`，基线已推送，远端/本地 SHA 一致。
 2. **JDK**：IDEA 的 Project SDK 与 Maven Runner JRE 统一设为 `ms-21.0.12.1`（待你操作）。
 3. **Python**：uv 已装 3.14.8，AI 服务用它建独立 venv，不动系统 3.10。
 4. **MySQL**：统一使用 VM `hm-mysql`（见第 4 节）。

@@ -2,6 +2,8 @@
 export function assetUrl(path?: string): string {
   if (!path) return ''
   if (path.startsWith('http')) return path
+  // 本地自带的演示图直接走站点根路径，不经过 nginx 的 /imgs
+  if (path.startsWith('/seed')) return path
   if (path.startsWith('/imgs')) return path
   return `/imgs/${path.replace(/^\//, '')}`
 }

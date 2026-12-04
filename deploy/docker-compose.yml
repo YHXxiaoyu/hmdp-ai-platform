@@ -1,11 +1,11 @@
-# hmdp-ai-platform 中间件（单机参考部署）
+# shiwei-ai-platform 中间件（单机参考部署）
 #
 # 说明：这是给「一台干净机器」复现用的完整中间件。
 # 开发机上如果 MySQL / Redis / Milvus 已经在别处跑着，只按需起缺的那几个。
 #
 # 默认账号只用于本地开发，生产环境请全部通过环境变量覆盖。
 
-name: hmdp-ai-platform
+name: shiwei-ai-platform
 
 services:
   # ---------- 业务库 ----------
