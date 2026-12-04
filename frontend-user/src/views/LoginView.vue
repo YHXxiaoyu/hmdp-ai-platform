@@ -46,8 +46,8 @@
       </el-form>
 
       <div class="muted" style="margin-top: 14px; line-height: 1.8">
-        演示账号：13686869696 / 123456<br />
-        验证码会打印在 Java 日志里，本地演示用。
+        体验账号：13686869696 / 123456<br />
+        验证码会打印在 Java 日志里，方便本地开发。
       </div>
     </div>
   </div>

@@ -105,7 +105,7 @@ storage:
 info:
   app:
     name: hmdp-ai-platform
-    description: 黑马点评 AI 智能经营中台
+    description: 拾味 AI 智能经营中台
     version: 1.0.0
 
 springdoc:

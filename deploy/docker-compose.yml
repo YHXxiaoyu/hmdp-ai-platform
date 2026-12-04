@@ -25,7 +25,7 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      # 首次启动（数据卷为空）时自动导入黑马点评 11 张表
+      # 首次启动（数据卷为空）时自动导入业务库 11 张表
       - ./mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]

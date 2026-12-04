@@ -86,6 +86,21 @@ flowchart LR
 └── PLAN.md                  改造总纲与阶段计划
 ```
 
+## 界面预览
+
+<p>
+  <img src="docs/screenshots/01-home.jpg" width="220" alt="用户端首页" />
+  <img src="docs/screenshots/03-nearby-map.jpg" width="220" alt="附近地图" />
+  <img src="docs/screenshots/04-ai-search.jpg" width="220" alt="AI 搜索" />
+  <img src="docs/screenshots/02-shop-detail.jpg" width="220" alt="店铺详情" />
+</p>
+<p>
+  <img src="docs/screenshots/07-merchant-dashboard.jpg" width="440" alt="商家经营看板" />
+  <img src="docs/screenshots/08-merchant-stats.jpg" width="440" alt="数据分析" />
+</p>
+
+完整 3 分钟演示路线见 [docs/demo.md](docs/demo.md)。
+
 ## 快速开始
 
 ### 方式一：本地开发（推荐调试用）
@@ -150,8 +165,8 @@ mvn test -Dgroups=integration
 | `http://127.0.0.1:8083/actuator/health` | 健康检查（db / redis / rabbit 明细） |
 | `http://127.0.0.1:8000/health` | Python 依赖状态 |
 | `http://127.0.0.1:8000/docs` | FastAPI 自带文档 |
-| `http://localhost:5173` | 商家经营台（演示账号 `13686869696 / 123456`） |
-| `http://localhost:5174` | 用户端 H5（同一演示账号） |
+| `http://localhost:5173` | 商家经营台（体验账号 `13686869696 / 123456`） |
+| `http://localhost:5174` | 用户端 H5（同一体验账号） |
 
 内部接口调试：
 

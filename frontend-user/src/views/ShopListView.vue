@@ -95,7 +95,7 @@
       />
       <div v-if="mapLoading" class="map-loading">正在加载附近店铺…</div>
       <div v-else-if="!mapShops.length" class="map-empty">
-        <p>你附近没有演示店铺</p>
+        <p>附近暂时没有店铺</p>
         <button class="btn-brand" @click="backToHangzhou">定位到杭州</button>
       </div>
     </div>

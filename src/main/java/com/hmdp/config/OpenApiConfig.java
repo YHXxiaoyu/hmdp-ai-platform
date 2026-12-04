@@ -24,7 +24,7 @@ public class OpenApiConfig {
     public OpenAPI hmdpOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("黑马点评 AI 智能经营中台 API")
+                        .title("拾味 AI 智能经营中台 API")
                         .description("Java 是唯一对外入口：用户端、AI 能力、内部服务接口")
                         .version("v1.0.0"))
                 .components(new Components()

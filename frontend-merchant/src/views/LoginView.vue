@@ -24,7 +24,7 @@
       </el-form>
 
       <div class="muted" style="margin-top: 16px; line-height: 1.8">
-        演示账号：13686869696 / 123456
+        体验账号：13686869696 / 123456
       </div>
     </div>
   </div>

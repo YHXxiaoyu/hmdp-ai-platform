@@ -401,7 +401,7 @@ function toggleFav() {
   if (fav.value) localStorage.setItem(key, '1')
   else localStorage.removeItem(key)
   ElMessage({
-    message: fav.value ? '已收藏（演示）' : '已取消收藏',
+    message: fav.value ? '已收藏' : '已取消收藏',
     type: 'success',
     duration: 1200,
   })
